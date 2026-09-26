@@ -1,0 +1,19 @@
+# Build VM artefacts: downloads, disk images and the private SSH key.
+build/vm/cache/
+build/vm/state/
+build/vm/keys/
+
+# Large binary outputs never belong in git.
+*.qcow2
+*.img
+*.iso
+*.pkg.tar.*
+
+# Editor and OS noise.
+.DS_Store
+*.swp
+
+# Logs and outputs of the VM and ISO scripts.
+build/vm/state-*.log
+build/iso/build-iso.log
+build/iso/out/

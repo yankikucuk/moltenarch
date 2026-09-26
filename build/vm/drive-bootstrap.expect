@@ -1,0 +1,45 @@
+#!/usr/bin/expect -f
+# Drives the one-time Alpine live session over QEMU's serial console.
+#
+# Usage: drive-bootstrap.expect <log file> <qemu binary> <qemu args...>
+#
+# It logs in as root (the Alpine live ISO has no root password), mounts the
+# seed image, runs bootstrap-alarm.sh from it and powers the VM off when the
+# script reports success. Everything the guest prints is appended to the log
+# file so a failed run can be inspected afterwards.
+
+set timeout 300
+set log_file [lindex $argv 0]
+set qemu_command [lrange $argv 1 end]
+
+log_user 0
+log_file -a $log_file
+
+spawn {*}$qemu_command
+
+expect {
+	-re {login: $} { send "root\r" }
+	timeout { puts stderr "timed out waiting for the Alpine login prompt"; exit 1 }
+	eof { puts stderr "QEMU exited before the login prompt"; exit 1 }
+}
+
+expect {
+	-re {# $} {}
+	timeout { puts stderr "timed out waiting for a shell"; exit 1 }
+}
+
+send "mkdir -p /mnt/seed && mount -t vfat -o ro /dev/vdb /mnt/seed && sh /mnt/seed/bootstrap-alarm.sh\r"
+
+# Unpacking the tarball and installing packages can take a while.
+set timeout 2400
+expect {
+	"MOLTENARCH_BOOTSTRAP_DONE" {}
+	"MOLTENARCH_BOOTSTRAP_FAILED" { puts stderr "bootstrap failed; see $log_file"; exit 1 }
+	timeout { puts stderr "bootstrap timed out; see $log_file"; exit 1 }
+	eof { puts stderr "QEMU exited during bootstrap; see $log_file"; exit 1 }
+}
+
+set timeout 120
+send "poweroff\r"
+expect eof
+exit 0

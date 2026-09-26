@@ -1,0 +1,58 @@
+# MoltenArch
+
+MoltenArch is an aesthetics-first Linux distribution for arm64 machines, built
+on [Arch Linux ARM](https://archlinuxarm.org). It ships pre-configured,
+lightweight window managers that feel like a full desktop environment: many
+themes, consistent flat and pastel visuals, its own artwork, a welcome app and
+its own text-mode installer.
+
+Status: early development. Nothing is released yet.
+
+## Goals
+
+- **arm64 first.** The initial target is any generic UEFI arm64 machine:
+  virtual machines (QEMU, UTM), Ampere servers, and Raspberry Pi 4/5 with EDK2
+  firmware. Other architectures may follow; nothing in the layout assumes one.
+- **Window managers, not desktop environments.** i3wm is the first edition,
+  Sway the second. Both share one theme and script infrastructure.
+- **Everything reproducible.** The build machine, the packages and the ISO are
+  all produced by scripts in this repository. Nothing is set up by hand.
+
+## Repository layout
+
+| Path | Contents |
+|------|----------|
+| `build/vm/` | Scripts that create, boot and provision the aarch64 build VM on a Mac |
+| `build/iso/` | archiso profile that produces the live ISO, plus build and QEMU test scripts |
+| `build/repo/` | Scripts that build packages and publish the `moltenarch` pacman repository |
+| `packages/` | One directory per package (`PKGBUILD` and files), prefixed `moltenarch-` |
+| `installer/` | The text-mode installer (Go) |
+| `artwork/` | Wallpapers, icons, cursors and logo sources |
+| `docs/` | Guides and architecture decision records (`docs/adr/`) |
+
+## Getting started
+
+Building MoltenArch needs an aarch64 Linux host. On a Mac with Apple silicon
+the repository provides one as a QEMU virtual machine:
+
+```sh
+cd build/vm
+./create-build-vm.sh       # one time: downloads inputs, installs Arch Linux ARM
+./run-build-vm.sh --daemon # boots the VM in the background
+./provision-build-vm.sh    # installs build tooling and syncs this repository
+./ssh-build-vm.sh          # opens a root shell in the VM
+```
+
+See [docs/build-environment.md](docs/build-environment.md) for details and
+troubleshooting. Building and testing the ISO is described in
+[docs/iso-build.md](docs/iso-build.md).
+
+## Decisions
+
+Non-obvious choices are recorded as architecture decision records in
+[docs/adr/](docs/adr/). Read them before changing the layout, the base
+distribution or the tooling.
+
+## Licence
+
+GPL-3.0. See [LICENSE](LICENSE).
