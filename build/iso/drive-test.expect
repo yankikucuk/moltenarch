@@ -1,0 +1,76 @@
+#!/usr/bin/expect -f
+# Drives the ISO boot test over QEMU's serial console (used by test-iso.sh).
+#
+# Usage: drive-test.expect <log file> <qemu binary> <qemu args...>
+#
+# Every step prints PASS or FAIL to stdout; the raw console goes to the log.
+
+set log_file [lindex $argv 0]
+set qemu_command [lrange $argv 1 end]
+
+log_user 0
+log_file -a $log_file
+
+proc pass {what} { puts "PASS: $what" }
+proc fail {what} { puts "FAIL: $what"; exit 1 }
+
+spawn {*}$qemu_command
+
+# 1. GRUB menu: move to the second entry (serial console) and boot it.
+set timeout 120
+expect {
+	"MoltenArch live, serial console" { pass "GRUB menu shown" }
+	timeout { fail "GRUB menu did not appear" }
+	eof { fail "QEMU exited before GRUB" }
+}
+sleep 1
+send "\033\[B"
+sleep 1
+send "\r"
+
+# 2. Kernel and live root shell.
+set timeout 240
+expect {
+	-re {Linux version (\S+) \(} { pass "kernel $expect_out(1,string) booting" }
+	timeout { fail "kernel did not start" }
+	eof { fail "QEMU exited during boot" }
+}
+expect {
+	-re {moltenarch[^\r\n]*# } { pass "root shell on serial console" }
+	-re {emergency mode|Kernel panic|Failed to mount} { fail "boot error: $expect_out(0,string)" }
+	timeout { fail "no root shell within timeout" }
+	eof { fail "QEMU exited during boot" }
+}
+
+# 3. Sanity checks inside the live system.
+set timeout 60
+send "echo CHECK_KERNEL=\$(uname -m):\$(uname -r)\r"
+expect {
+	-re {CHECK_KERNEL=aarch64:(\S+)\r} { pass "aarch64 kernel $expect_out(1,string)" }
+	timeout { fail "uname check" }
+}
+send "echo CHECK_HOST=\$(cat /etc/hostname)\r"
+expect {
+	"CHECK_HOST=moltenarch" { pass "hostname" }
+	timeout { fail "hostname check" }
+}
+# DHCP over QEMU user networking hands out 10.0.2.x; wait up to ~30 s.
+send "for i in \$(seq 1 30); do ip -4 -brief addr | grep -q '10\\.0\\.2\\.' && break; sleep 1; done; echo CHECK_NET=\$(ip -4 -brief addr | grep -c '10\\.0\\.2\\.')\r"
+expect {
+	-re {CHECK_NET=[1-9]} { pass "DHCP address acquired" }
+	"CHECK_NET=0" { fail "no DHCP address" }
+	timeout { fail "network check" }
+}
+send "echo CHECK_PKGS=\$(pacman -Q | wc -l)\r"
+expect {
+	-re {CHECK_PKGS=(\d+)} { pass "$expect_out(1,string) packages installed" }
+	timeout { fail "package count" }
+}
+
+send "systemctl poweroff\r"
+set timeout 60
+expect {
+	eof { pass "clean power off" }
+	timeout { fail "power off did not finish" }
+}
+exit 0

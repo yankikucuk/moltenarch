@@ -1,0 +1,64 @@
+# Packages installed into the live system (one per line, comments allowed).
+# Names are Arch Linux ARM package names. Kept to what a live and rescue
+# system needs; the desktop editions add their own package lists.
+
+# Base system and kernel
+base
+linux-aarch64
+linux-firmware
+mkinitcpio
+mkinitcpio-archiso
+archlinuxarm-keyring
+
+# Boot
+grub
+efibootmgr
+
+# Installation tooling
+arch-install-scripts
+btrfs-progs
+cryptsetup
+dosfstools
+e2fsprogs
+exfatprogs
+f2fs-tools
+gptfdisk
+lvm2
+parted
+xfsprogs
+
+# Network
+iwd
+wireless-regdb
+openssh
+curl
+wget
+rsync
+
+# Shell and editors
+zsh
+nano
+vim
+less
+man-db
+man-pages
+terminus-font
+tmux
+
+# Hardware and diagnostics
+pciutils
+usbutils
+smartmontools
+nvme-cli
+dmidecode
+ethtool
+
+# Virtual machine guests
+qemu-guest-agent
+spice-vdagent
+
+# Misc
+pv
+git
+sudo
+squashfs-tools

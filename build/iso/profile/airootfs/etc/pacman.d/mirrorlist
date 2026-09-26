@@ -1,0 +1,6 @@
+# Arch Linux ARM mirrors. The geo-redirecting mirror is first; region mirrors
+# can be uncommented by the user after installation.
+Server = http://mirror.archlinuxarm.org/$arch/$repo
+#Server = http://eu.mirror.archlinuxarm.org/$arch/$repo
+#Server = http://de3.mirror.archlinuxarm.org/$arch/$repo
+#Server = http://fl.us.mirror.archlinuxarm.org/$arch/$repo

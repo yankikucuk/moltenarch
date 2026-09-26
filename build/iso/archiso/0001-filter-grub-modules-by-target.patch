@@ -1,0 +1,21 @@
+--- a/mkarchiso
++++ b/mkarchiso
+@@ -709,6 +709,18 @@
+                  minicmd normal ntfs ntfscomp part_apple part_gpt part_msdos png read reboot regexp search \
+                  search_fs_file search_fs_uuid search_label serial sleep tpm udf usb usbserial_common usbserial_ftdi \
+                  usbserial_pl2303 usbserial_usbdebug video xfs zstd)
++
++    # MoltenArch: keep only the modules that exist for the target platform. The list above is
++    # x86-centric; at_keyboard, usb* and others are not built for arm64-efi.
++    local available_grubmodules=() grubmodule
++    for grubmodule in "${grubmodules[@]}"; do
++        if [[ -e "/usr/lib/grub/${grub_target}/${grubmodule}.mod" ]]; then
++            available_grubmodules+=("${grubmodule}")
++        else
++            _msg_info "GRUB module '${grubmodule}' is not available for ${grub_target}; skipping it."
++        fi
++    done
++    grubmodules=("${available_grubmodules[@]}")
+ 
+     # Set up GRUB in ISO 9660. This allows creating a medium for the live environment by using
+     # manual partitioning and simply copying the ISO 9660 file system contents.
