@@ -1,0 +1,14 @@
+# Puts the MoltenArch shell prompt into /etc/skel/.bashrc. The file belongs
+# to the bash package, so it cannot be shipped directly; this hook re-applies
+# it whenever bash or moltenarch-common is installed or upgraded.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = etc/skel/.bashrc
+Target = usr/share/moltenarch/shell/bashrc
+
+[Action]
+Description = Applying the MoltenArch shell prompt to /etc/skel/.bashrc...
+When = PostTransaction
+Exec = /usr/bin/install -m 644 /usr/share/moltenarch/shell/bashrc /etc/skel/.bashrc

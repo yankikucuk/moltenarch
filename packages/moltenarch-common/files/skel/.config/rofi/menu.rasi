@@ -14,15 +14,20 @@ configuration {
 window {
     location: center;
     width: 640px;
+    /* Real transparency (picom is running) so the rounded corners show the
+       wallpaper instead of a dark rectangle; mainbox carries the surface. */
+    transparency: "real";
+    background-color: transparent;
+    border: 0;
+    padding: 0;
+}
+
+mainbox {
     background-color: @background;
     border: 2px;
     border-color: @accent;
     border-radius: 12px;
     padding: 16px;
-}
-
-mainbox {
-    background-color: transparent;
     children: [ "inputbar", "listview" ];
     spacing: 12px;
 }

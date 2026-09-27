@@ -1,0 +1,16 @@
+# MoltenArch default shell setup. Colours come from the terminal's palette,
+# which the theme sets, so the prompt follows the theme automatically.
+[[ $- != *i* ]] && return
+
+alias ls='ls --color=auto'
+alias grep='grep --color=auto'
+alias ll='ls -lah'
+
+# user@host in pastel magenta (colour 5), the directory in pastel blue
+# (colour 4), a soft prompt glyph in the accent-like colour 6.
+PS1='\[\e[1;35m\]\u@\h\[\e[0m\] \[\e[1;34m\]\w\[\e[0m\] \[\e[36m\]❯\[\e[0m\] '
+
+HISTSIZE=10000
+HISTFILESIZE=20000
+HISTCONTROL=ignoreboth
+shopt -s histappend checkwinsize

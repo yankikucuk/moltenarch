@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
-# Starts one polybar per connected monitor; re-run to restart after changes.
-polybar-msg cmd quit >/dev/null 2>&1 || true
-sleep 0.2
+# Starts one polybar per connected monitor; re-run to restart after changes
+# (the theme hook does this). Existing bars of this user are stopped by
+# process, which works from any environment, unlike polybar-msg which needs
+# the session's IPC socket.
+pkill -u "$(id -u)" -x polybar 2>/dev/null || true
+for _ in $(seq 1 20); do
+	pgrep -u "$(id -u)" -x polybar >/dev/null || break
+	sleep 0.1
+done
 if command -v xrandr >/dev/null 2>&1 && xrandr --query | grep -q ' connected'; then
 	for monitor in $(xrandr --query | awk '/ connected/ {print $1}'); do
 		MONITOR="$monitor" polybar --quiet main &

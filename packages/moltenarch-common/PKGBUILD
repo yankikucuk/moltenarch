@@ -47,6 +47,11 @@ package() {
 	find "$share" -type f -exec chmod 644 {} +
 	find "$share/hooks" -type f -name "*.sh" -exec chmod 755 {} +
 
+	# Shell prompt and the pacman hook that copies it into /etc/skel/.bashrc
+	# (the file itself belongs to the bash package).
+	install -Dm644 "$srcdir/shell/bashrc" "$share/shell/bashrc"
+	install -Dm644 "$srcdir/hooks-pacman/90-moltenarch-skel-bashrc.hook" "$pkgdir/usr/share/libalpm/hooks/90-moltenarch-skel-bashrc.hook"
+
 	# User-facing commands.
 	install -d "$pkgdir/usr/bin"
 	install -m 755 "$srcdir"/bin/* "$pkgdir/usr/bin/"

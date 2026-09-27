@@ -13,6 +13,7 @@ cd ../iso
 ./build-iso-in-vm.sh        # sync repo into the VM, build, fetch the ISO to out/
 ./test-iso.sh               # automated boot test over the serial console
 ./screenshot-iso.sh         # headless boot with screenshots of the desktop
+./screenshot-themes.sh      # apply every theme in the live session, screenshot each
 ./test-install.sh           # drive the installer onto a blank disk, boot the result
 ./console-iso.sh -- <cmd>   # run one command as root inside the booted ISO
 ./run-iso.sh                # boot the newest ISO in QEMU, serial console here
@@ -76,6 +77,10 @@ that disk alone and screenshots it. `console-iso.sh` boots the ISO with a
 display attached and runs one command on the serial console, which is how
 session logs and process state are inspected without a window.
 
+`screenshot-themes.sh` applies every theme in the running live session
+(as the live user, through the serial console) and screenshots each one
+with a terminal and the launcher open, into `out/test/themes/`.
+
 A build counts as done when the boot test passes, the screenshots show the
-i3 desktop with the bar and wallpaper, and the installation test reaches the
-installed system's login screen.
+i3 desktop with the bar and wallpaper, every theme renders in the tour, and
+the installation test reaches the installed system's login screen.
