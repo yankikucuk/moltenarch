@@ -1,6 +1,7 @@
 #!/usr/bin/expect -f
 # Runs one command on the serial console of a booted ISO (used by console-iso.sh).
-# Usage: drive-console.expect <log file> <settle seconds> <command base64> <qemu binary> <qemu args...>
+# Usage: drive-console.expect <log file> <settle seconds> <command base64>
+#        <screenshot file or ""> <text to type or ""> <monitor socket> <qemu binary> <qemu args...>
 # The command arrives base64-encoded so that quotes, dollars and brackets
 # survive both Tcl and the serial line. Output between the markers is printed
 # to stdout; the raw console goes to the log.
@@ -8,7 +9,32 @@
 set log_file [lindex $argv 0]
 set settle [lindex $argv 1]
 set command [lindex $argv 2]
-set qemu_command [lrange $argv 3 end]
+set screenshot [lindex $argv 3]
+set type_text [lindex $argv 4]
+set monitor_socket [lindex $argv 5]
+set qemu_command [lrange $argv 6 end]
+
+# Send one QEMU monitor command (screendump, sendkey) over its unix socket.
+proc monitor {socket_path line} {
+	exec sh -c "printf '%s\\n' '$line' | nc -U '$socket_path' >/dev/null"
+}
+
+# Type text on the guest keyboard through the monitor; only plain ASCII
+# letters, digits and a few symbols are mapped. The text "ENTER" presses
+# Enter alone (an empty password on the live system).
+proc type_on_guest {socket_path text} {
+	if {$text eq "ENTER"} { set text "" }
+	foreach character [split $text ""] {
+		set key ""
+		if {[string is alpha $character]} {
+			if {[string is upper $character]} { set key "shift-[string tolower $character]" } else { set key $character }
+		} elseif {[string is digit $character]} {
+			set key $character
+		} elseif {$character eq " "} { set key "spc" } elseif {$character eq "-"} { set key "minus" } elseif {$character eq "."} { set key "dot" } elseif {$character eq "_"} { set key "shift-minus" }
+		if {$key ne ""} { monitor $socket_path "sendkey $key"; after 120 }
+	}
+	monitor $socket_path "sendkey ret"
+}
 
 log_user 0
 log_file -a $log_file
@@ -30,6 +56,17 @@ set timeout 120
 expect {
 	-re {MOLTENARCH_BEGIN[^\n]*\n(.*)MOLTENARCH_END} { puts $expect_out(1,string) }
 	timeout { puts stderr "command timed out"; exit 1 }
+}
+if {$screenshot ne ""} {
+	after 3000
+	monitor $monitor_socket "screendump $screenshot -f png"
+	if {$type_text ne ""} {
+		after 1000
+		type_on_guest $monitor_socket $type_text
+		after 12000
+		monitor $monitor_socket "screendump [file rootname $screenshot]-after.png -f png"
+	}
+	after 1000
 }
 send "systemctl poweroff\r"
 set timeout 60

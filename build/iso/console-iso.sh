@@ -1,13 +1,18 @@
 #!/usr/bin/env bash
 # Runs a shell command inside a booted MoltenArch ISO and prints its output.
 #
-# Usage: console-iso.sh [iso file] --wait SECONDS -- <command...>
+# Usage: console-iso.sh [iso file] [--wait SECONDS] [--screenshot FILE]
+#                       [--type TEXT] -- <command...>
 #
 # Boots the ISO headlessly with a virtual display (so the desktop session
 # starts as it would for a user), waits for the root shell on the serial
 # console, waits the given number of seconds for the desktop to settle, runs
 # the command as root and powers off. Useful for reading session logs:
 #   console-iso.sh --wait 60 -- cat /home/liveuser/.local/share/sddm/xorg-session.log
+#
+# --screenshot FILE saves the display after the command (and, with --type,
+# a second FILE-after.png once the text and Enter were typed on the guest's
+# keyboard through the QEMU monitor). That is how the login screen is tested.
 
 set -euo pipefail
 
@@ -18,9 +23,13 @@ source "$ISO_DIR/../vm/vm.conf.sh"
 
 ISO_FILE=""
 WAIT_SECONDS=45
+SCREENSHOT=""
+TYPE_TEXT=""
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--wait) WAIT_SECONDS="$2"; shift 2 ;;
+		--screenshot) SCREENSHOT="$2"; shift 2 ;;
+		--type) TYPE_TEXT="$2"; shift 2 ;;
 		--) shift; break ;;
 		-h|--help) sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
 		*) ISO_FILE="$1"; shift ;;
@@ -39,6 +48,8 @@ mkdir -p "$TEST_DIR"
 TEST_LOG="$TEST_DIR/console-command.log"
 TEST_VARS="$TEST_DIR/efi-vars-console.fd"
 qemu-img create -q -f raw "$TEST_VARS" "$(stat -f %z "$EDK2_CODE")"
+MONITOR_SOCKET="$TEST_DIR/console-monitor.sock"
+rm -f "$MONITOR_SOCKET"
 # A fresh blank disk each run, so commands that partition /dev/vda can be tried.
 SCRATCH_DISK="$TEST_DIR/console-disk.qcow2"
 rm -f "$SCRATCH_DISK"
@@ -64,8 +75,9 @@ qemu_args=(
 	-device virtio-net-pci,netdev=net0
 	-display none
 	-nographic
+	-monitor "unix:$MONITOR_SOCKET,server,nowait"
 )
 
 # Encoded so quoting survives expect (Tcl) and the serial line unchanged.
 COMMAND_BASE64="$(printf '%s' "$COMMAND" | base64 | tr -d '\n')"
-"$ISO_DIR/drive-console.expect" "$TEST_LOG" "$WAIT_SECONDS" "$COMMAND_BASE64" "$QEMU_BIN" "${qemu_args[@]}"
+"$ISO_DIR/drive-console.expect" "$TEST_LOG" "$WAIT_SECONDS" "$COMMAND_BASE64" "$SCREENSHOT" "$TYPE_TEXT" "$MONITOR_SOCKET" "$QEMU_BIN" "${qemu_args[@]}"

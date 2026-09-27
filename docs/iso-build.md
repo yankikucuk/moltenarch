@@ -16,6 +16,8 @@ cd ../iso
 ./screenshot-themes.sh      # apply every theme in the live session, screenshot each
 ./test-install.sh           # drive the installer onto a blank disk, boot the result
 ./console-iso.sh -- <cmd>   # run one command as root inside the booted ISO
+./console-iso.sh --screenshot FILE --type ENTER -- 'rm /etc/sddm.conf.d/10-moltenarch-live.conf; systemctl restart sddm'
+                            # show the login screen, screenshot it, log in with Enter, screenshot again
 ./run-iso.sh                # boot the newest ISO in QEMU, serial console here
 ./run-iso.sh --graphical    # same with a display window
 ```

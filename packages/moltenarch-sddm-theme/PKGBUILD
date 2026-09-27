@@ -1,0 +1,26 @@
+# Maintainer: Yankı Küçük <kendinikertenkelebek@me.com>
+#
+# MoltenArch login screen for SDDM (Qt6 greeter): dark base, one pastel
+# accent, the wallpaper of the default theme behind a centred card.
+
+pkgname=moltenarch-sddm-theme
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="MoltenArch login screen theme for SDDM"
+arch=('any')
+url="https://github.com/yankikucuk/moltenarch"
+license=('GPL-3.0-or-later')
+depends=('sddm' 'qt6-declarative' 'moltenarch-wallpapers' 'ttf-jetbrains-mono-nerd' 'capitaine-cursors')
+options=('!strip')
+
+prepare() {
+	cp -af ../files/. "$srcdir"
+}
+
+package() {
+	install -d "$pkgdir/usr/share/sddm/themes/moltenarch"
+	cp -r "$srcdir/theme/." "$pkgdir/usr/share/sddm/themes/moltenarch/"
+	find "$pkgdir/usr/share/sddm/themes/moltenarch" -type f -exec chmod 644 {} +
+	# Select the theme system-wide; a later drop-in (10-, 20-...) can override.
+	install -Dm644 "$srcdir/20-moltenarch-theme.conf" "$pkgdir/etc/sddm.conf.d/20-moltenarch-theme.conf"
+}
