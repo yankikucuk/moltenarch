@@ -20,3 +20,7 @@ build/iso/out/
 
 # Package repository output.
 build/repo/out/
+
+# Script logs and Python caches.
+build/repo/*.log
+__pycache__/

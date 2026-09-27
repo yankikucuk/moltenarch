@@ -16,7 +16,7 @@ VM_DIR="$ISO_DIR/../vm"
 source "$VM_DIR/vm.conf.sh"
 
 REPO_ROOT="$(cd "$ISO_DIR/../.." && pwd)"
-GUEST_REPO="/root/moltenarch"
+GUEST_REPO="/srv/moltenarch"
 OUTPUT_DIR="$ISO_DIR/out"
 
 # ssh takes the port as -p, scp as -P; everything else is shared.
