@@ -1,4 +1,5 @@
 Welcome to the MoltenArch live system.
 
 Ethernet with DHCP works automatically. For Wi-Fi use `iwctl`.
-This is an early development image: no desktop and no installer yet.
+The desktop runs on the display as user "liveuser" (no password).
+To install: Super+Shift+i on the desktop, or run `moltenarch-install` here.

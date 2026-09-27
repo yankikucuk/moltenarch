@@ -28,7 +28,6 @@ parted
 xfsprogs
 
 # Network
-iwd
 wireless-regdb
 openssh
 curl
@@ -62,3 +61,37 @@ pv
 git
 sudo
 squashfs-tools
+
+# MoltenArch i3 edition (from the local moltenarch repository)
+moltenarch-common
+moltenarch-wallpapers
+moltenarch-i3wm
+moltenarch-installer
+
+# Display server, login manager, audio, desktop applications
+sddm
+xorg-server
+xf86-video-fbdev
+mesa
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+pavucontrol
+bluez
+bluez-utils
+blueman
+networkmanager
+network-manager-applet
+thunar
+thunar-archive-plugin
+thunar-volman
+gvfs
+firefox
+geany
+viewnior
+mpv
+lxappearance
+xdg-desktop-portal-gtk
+qt5ct
+qt6ct

@@ -1,0 +1,36 @@
+#!/usr/bin/expect -f
+# Runs one command on the serial console of a booted ISO (used by console-iso.sh).
+# Usage: drive-console.expect <log file> <settle seconds> <command base64> <qemu binary> <qemu args...>
+# The command arrives base64-encoded so that quotes, dollars and brackets
+# survive both Tcl and the serial line. Output between the markers is printed
+# to stdout; the raw console goes to the log.
+
+set log_file [lindex $argv 0]
+set settle [lindex $argv 1]
+set command [lindex $argv 2]
+set qemu_command [lrange $argv 3 end]
+
+log_user 0
+log_file -a $log_file
+
+spawn {*}$qemu_command
+
+# With a virtual display attached the firmware shows GRUB on the display, not
+# on the serial port, so the default (graphical) entry boots by itself after
+# its timeout; the serial getty still gives a root shell afterwards.
+set timeout 300
+expect {
+	-re {moltenarch[^\r\n]*# } {}
+	timeout { puts stderr "no root shell"; exit 1 }
+}
+sleep $settle
+
+send "echo $command | base64 -d > /tmp/console-command.sh; clear; echo MOLTENARCH_BEGIN; bash /tmp/console-command.sh 2>&1; echo MOLTENARCH_END\r"
+set timeout 120
+expect {
+	-re {MOLTENARCH_BEGIN[^\n]*\n(.*)MOLTENARCH_END} { puts $expect_out(1,string) }
+	timeout { puts stderr "command timed out"; exit 1 }
+}
+send "systemctl poweroff\r"
+set timeout 60
+expect eof

@@ -34,13 +34,21 @@ cp /boot/Image /boot/vmlinuz-linux-aarch64
 ln -sf /usr/share/zoneinfo/UTC /etc/localtime
 systemctl mask systemd-firstboot.service
 
-# Services for the live session.
+# Live user for the desktop session: no password, sudo without password,
+# home populated from /etc/skel (which the MoltenArch packages fill).
+useradd -m -G wheel,audio,video,input,storage,network -s /bin/bash liveuser
+passwd -d liveuser >/dev/null
+chmod 440 /etc/sudoers.d/10-liveuser
+
+# Services for the live session. NetworkManager owns networking (Wi-Fi menu
+# and tray applet depend on it); systemd-resolved provides DNS.
 systemctl enable pacman-init.service
-systemctl enable iwd.service
-systemctl enable systemd-networkd.service
+systemctl enable NetworkManager.service
 systemctl enable systemd-resolved.service
 systemctl enable systemd-timesyncd.service
+systemctl enable bluetooth.service
 systemctl enable sshd.service
 systemctl enable qemu-guest-agent.service
 systemctl enable serial-getty@ttyAMA0.service
-systemctl set-default multi-user.target
+systemctl enable sddm.service
+systemctl set-default graphical.target

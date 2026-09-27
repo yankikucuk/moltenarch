@@ -34,6 +34,12 @@ MKARCHISO="$ISO_DIR/archiso/mkarchiso"
 rm -rf "$WORK_DIR"
 mkdir -p "$WORK_DIR" "$OUTPUT_DIR"
 
+# mkarchiso installs from the host's package cache when a file of the same
+# name is there. MoltenArch packages are rebuilt often without a version
+# bump during development, so drop cached copies and let pacstrap fetch the
+# fresh ones from the local repository.
+rm -f /var/cache/pacman/pkg/moltenarch-*
+
 log "building ISO from $PROFILE_DIR"
 "$MKARCHISO" -v -w "$WORK_DIR" -o "$OUTPUT_DIR" "$PROFILE_DIR"
 
