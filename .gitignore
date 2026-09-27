@@ -17,3 +17,6 @@ build/vm/keys/
 build/vm/state-*.log
 build/iso/build-iso.log
 build/iso/out/
+
+# Package repository output.
+build/repo/out/

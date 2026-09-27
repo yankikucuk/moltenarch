@@ -1,0 +1,40 @@
+# MoltenArch default dunst configuration. Colours and fonts are applied by the
+# generated drop-in dunstrc.d/50-theme.conf; edit this file freely.
+[global]
+    monitor = 0
+    follow = mouse
+    origin = top-right
+    offset = (20, 48)
+    width = (280, 420)
+    height = (0, 300)
+    gap_size = 8
+    frame_width = 2
+    corner_radius = 10
+    padding = 12
+    horizontal_padding = 14
+    progress_bar = true
+    progress_bar_height = 8
+    progress_bar_corner_radius = 4
+    markup = full
+    format = "<b>%s</b>\n%b"
+    alignment = left
+    show_age_threshold = 60
+    ellipsize = middle
+    icon_position = left
+    min_icon_size = 32
+    max_icon_size = 48
+    enable_recursive_icon_lookup = true
+    icon_theme = Papirus-Dark
+    idle_threshold = 120
+    mouse_left_click = do_action, close_current
+    mouse_middle_click = close_all
+    mouse_right_click = close_current
+
+[urgency_low]
+    timeout = 4
+
+[urgency_normal]
+    timeout = 6
+
+[urgency_critical]
+    timeout = 0

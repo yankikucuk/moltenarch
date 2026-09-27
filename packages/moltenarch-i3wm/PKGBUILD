@@ -1,0 +1,45 @@
+# Maintainer: Yankı Küçük <kendinikertenkelebek@me.com>
+#
+# MoltenArch i3wm edition: i3 configuration split into readable parts,
+# polybar, picom, X11 helpers and the theme hook that reloads them.
+# Colours come from moltenarch-common's themes (docs/adr/0008).
+
+pkgname=moltenarch-i3wm
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="MoltenArch i3 window manager edition"
+arch=('any')
+url="https://github.com/yankikucuk/moltenarch"
+license=('GPL-3.0-or-later')
+depends=(
+	'moltenarch-common'
+	'i3-wm' 'i3lock' 'polybar' 'picom' 'hsetroot'
+	'xorg-server' 'xorg-xinit' 'xorg-xrdb' 'xorg-xsetroot' 'xorg-xrandr' 'xorg-xprop'
+	'xf86-input-libinput' 'xsettingsd'
+	'maim' 'xclip' 'xdotool'
+	'polkit-gnome' 'xfce4-power-manager' 'network-manager-applet'
+)
+options=('!strip' 'emptydirs')
+
+prepare() {
+	cp -af ../files/. "$srcdir"
+}
+
+package() {
+	local share="$pkgdir/usr/share/moltenarch"
+
+	install -d "$share/templates" "$share/hooks"
+	cp -r "$srcdir/templates/." "$share/templates/"
+	install -m 755 "$srcdir"/hooks/* "$share/hooks/"
+	find "$share/templates" -type d -exec chmod 755 {} +
+	find "$share/templates" -type f -exec chmod 644 {} +
+
+	install -d "$pkgdir/usr/bin"
+	install -m 755 "$srcdir"/bin/* "$pkgdir/usr/bin/"
+
+	install -d "$pkgdir/etc/skel"
+	cp -r "$srcdir/skel/." "$pkgdir/etc/skel/"
+	find "$pkgdir/etc/skel" -type d -exec chmod 755 {} +
+	find "$pkgdir/etc/skel" -type f -exec chmod 644 {} +
+	chmod 755 "$pkgdir/etc/skel/.config/polybar/launch.sh"
+}

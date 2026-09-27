@@ -1,0 +1,57 @@
+{
+  "_comment": "Single source of truth for MoltenArch colours (decision 13). generate-themes.py turns this into theme.conf files; artwork/wallpapers/generate-wallpapers.py uses the same accents.",
+  "base": {
+    "BG": "#0e0e10",
+    "BG_ALT": "#151517",
+    "BG_RAISED": "#1c1c20",
+    "BORDER": "#2a2a30",
+    "FG": "#f4f4f5",
+    "FG_DIM": "#b4b4bc",
+    "FG_MUTED": "#6f6f78",
+    "URGENT": "#f4a3a8",
+    "WARNING": "#fdf2a8",
+    "SUCCESS": "#b5ead7"
+  },
+  "terminal": {
+    "COLOR0": "#1c1c20",
+    "COLOR1": "#f4a3a8",
+    "COLOR2": "#b5ead7",
+    "COLOR3": "#fdf2a8",
+    "COLOR4": "#a8d8f0",
+    "COLOR5": "#e0bbf0",
+    "COLOR6": "#a5e6e0",
+    "COLOR7": "#d9d9de",
+    "COLOR8": "#4a4a52",
+    "COLOR9": "#f9bcc0",
+    "COLOR10": "#c8f1e2",
+    "COLOR11": "#fef7c4",
+    "COLOR12": "#c0e3f5",
+    "COLOR13": "#eacff5",
+    "COLOR14": "#bfeeea",
+    "COLOR15": "#f4f4f5"
+  },
+  "fonts": {
+    "FONT_UI": "JetBrainsMono Nerd Font",
+    "FONT_UI_SIZE": "10",
+    "FONT_MONO": "JetBrainsMono Nerd Font",
+    "FONT_MONO_SIZE": "11"
+  },
+  "appearance": {
+    "GTK_THEME": "adw-gtk3-dark",
+    "ICON_THEME": "Papirus-Dark",
+    "CURSOR_THEME": "capitaine-cursors",
+    "CURSOR_SIZE": "24"
+  },
+  "themes": [
+    { "name": "rose",     "display": "Rose",     "accent": "#f5b8c8", "accent_alt": "#f9d5de", "accent_dim": "#3a2a30" },
+    { "name": "mint",     "display": "Mint",     "accent": "#b5ead7", "accent_alt": "#d6f5ea", "accent_dim": "#22332d" },
+    { "name": "lavender", "display": "Lavender", "accent": "#c9b8f5", "accent_alt": "#e1d6fa", "accent_dim": "#2d2838" },
+    { "name": "peach",    "display": "Peach",    "accent": "#ffd6a5", "accent_alt": "#ffe6c7", "accent_dim": "#3a3026" },
+    { "name": "sky",      "display": "Sky",      "accent": "#a8d8f0", "accent_alt": "#cbe8f7", "accent_dim": "#243036" },
+    { "name": "lemon",    "display": "Lemon",    "accent": "#fdf2a8", "accent_alt": "#fef8cf", "accent_dim": "#383626" },
+    { "name": "coral",    "display": "Coral",    "accent": "#ffb3a7", "accent_alt": "#ffd0c8", "accent_dim": "#3a2b28" },
+    { "name": "lilac",    "display": "Lilac",    "accent": "#e0bbf0", "accent_alt": "#eed7f7", "accent_dim": "#342b38" },
+    { "name": "sage",     "display": "Sage",     "accent": "#c8e0b8", "accent_alt": "#dfeed5", "accent_dim": "#2c3328" },
+    { "name": "sand",     "display": "Sand",     "accent": "#eddcbf", "accent_alt": "#f5ebd9", "accent_dim": "#36322a" }
+  ]
+}

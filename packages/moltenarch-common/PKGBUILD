@@ -1,0 +1,59 @@
+# Maintainer: Yankı Küçük <kendinikertenkelebek@me.com>
+#
+# Shared MoltenArch desktop foundation: theme definitions, the moltenarch-theme
+# switcher, application templates, rofi menus and the default user configs
+# that every window manager edition builds on (docs/adr/0008-theming-architecture.md).
+
+pkgname=moltenarch-common
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="MoltenArch shared desktop foundation: themes, theme switcher, menus and default configs"
+arch=('any')
+url="https://github.com/yankikucuk/moltenarch"
+license=('GPL-3.0-or-later')
+depends=(
+	'bash' 'rofi' 'dunst' 'kitty' 'alacritty' 'libnotify' 'jq'
+	'pamixer' 'brightnessctl' 'networkmanager' 'playerctl'
+	'xdg-user-dirs' 'xdg-utils'
+	'ttf-jetbrains-mono-nerd' 'ttf-nerd-fonts-symbols' 'noto-fonts' 'noto-fonts-emoji'
+	'papirus-icon-theme' 'adw-gtk-theme' 'capitaine-cursors'
+	'moltenarch-wallpapers'
+)
+optdepends=(
+	'thunar: default file manager'
+	'firefox: default web browser'
+	'geany: default text editor'
+	'viewnior: default image viewer'
+	'pavucontrol: audio mixer'
+	'network-manager-applet: tray applet for NetworkManager'
+)
+options=('!strip' 'emptydirs')
+install="$pkgname.install"
+
+prepare() {
+	cp -af ../files/. "$srcdir"
+}
+
+package() {
+	local share="$pkgdir/usr/share/moltenarch"
+
+	# Theme definitions, templates, hooks and branding.
+	install -d "$share"
+	cp -r "$srcdir/themes" "$share/themes"
+	cp -r "$srcdir/templates" "$share/templates"
+	cp -r "$srcdir/hooks" "$share/hooks"
+	cp -r "$srcdir/branding" "$share/branding"
+	find "$share" -type d -exec chmod 755 {} +
+	find "$share" -type f -exec chmod 644 {} +
+	find "$share/hooks" -type f -name "*.sh" -exec chmod 755 {} +
+
+	# User-facing commands.
+	install -d "$pkgdir/usr/bin"
+	install -m 755 "$srcdir"/bin/* "$pkgdir/usr/bin/"
+
+	# Default user configuration, copied into new home directories.
+	install -d "$pkgdir/etc/skel"
+	cp -r "$srcdir/skel/." "$pkgdir/etc/skel/"
+	find "$pkgdir/etc/skel" -type d -exec chmod 755 {} +
+	find "$pkgdir/etc/skel" -type f -exec chmod 644 {} +
+}

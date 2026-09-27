@@ -1,6 +1,6 @@
 # 4. Own text-mode installer, written in Go
 
-Date: 2026-09-26. Status: accepted (language choice proposed, awaiting confirmation).
+Date: 2026-09-26. Status: accepted (language confirmed 2026-09-27).
 
 ## Context
 

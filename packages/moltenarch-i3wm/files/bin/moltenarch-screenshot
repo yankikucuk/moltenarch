@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Screenshots with maim: saved to ~/Pictures/Screenshots and copied to the
+# clipboard. Usage: moltenarch-screenshot full|area|window
+set -euo pipefail
+directory="${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots"
+mkdir -p "$directory"
+file="$directory/$(date '+%Y-%m-%d_%H-%M-%S').png"
+case "${1:-full}" in
+	full) maim --hidecursor "$file" ;;
+	area) maim --select --hidecursor "$file" ;;
+	window) maim --window "$(xdotool getactivewindow)" --hidecursor "$file" ;;
+	*) echo "usage: moltenarch-screenshot full|area|window" >&2; exit 1 ;;
+esac
+xclip -selection clipboard -t image/png -i "$file"
+notify-send -a MoltenArch -i "$file" "Screenshot saved" "$(basename "$file")"

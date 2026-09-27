@@ -1,0 +1,169 @@
+#!/usr/bin/env bash
+# moltenarch-theme: list, show, apply and cycle MoltenArch themes.
+#
+# Usage:
+#   moltenarch-theme list            names of the installed themes
+#   moltenarch-theme current         name of the theme in use
+#   moltenarch-theme apply <name>    render <name> into ~/.config and reload apps
+#   moltenarch-theme next            apply the theme after the current one
+#   moltenarch-theme show [name]     print the theme definition
+#   moltenarch-theme menu            pick a theme in a rofi menu
+#
+# How it works (docs/adr/0008-theming-architecture.md): a theme is a KEY=value
+# file under /usr/share/moltenarch/themes/<name>/theme.conf. Applying renders
+# every template under /usr/share/moltenarch/templates/<app>/ into the user's
+# config directory by replacing @KEY@ placeholders, then runs every hook in
+# /usr/share/moltenarch/hooks/ so running applications pick the change up.
+# Only generated files are written; the user's own configs are left alone.
+
+set -euo pipefail
+
+THEMES_DIR="/usr/share/moltenarch/themes"
+TEMPLATES_DIR="/usr/share/moltenarch/templates"
+HOOKS_DIR="/usr/share/moltenarch/hooks"
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+STATE_DIR="$CONFIG_HOME/moltenarch"
+CURRENT_FILE="$STATE_DIR/current-theme"
+DEFAULT_THEME="rose"
+
+# Where each template directory renders to. Templates named <app>/<file>
+# land in "<destination>/<file>"; destinations are created as needed.
+declare -A TEMPLATE_DESTINATIONS=(
+	[xresources]="$STATE_DIR"
+	[kitty]="$CONFIG_HOME/kitty"
+	[alacritty]="$CONFIG_HOME/alacritty"
+	[rofi]="$CONFIG_HOME/rofi"
+	[dunst]="$CONFIG_HOME/dunst/dunstrc.d"
+	[i3]="$CONFIG_HOME/i3/config.d"
+	[polybar]="$CONFIG_HOME/polybar"
+	[sway]="$CONFIG_HOME/sway/config.d"
+	[waybar]="$CONFIG_HOME/waybar"
+	[gtk]="$STATE_DIR/gtk"
+)
+
+die() {
+	printf 'moltenarch-theme: %s\n' "$*" >&2
+	exit 1
+}
+
+usage() {
+	sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+}
+
+list_themes() {
+	find "$THEMES_DIR" -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | sort
+}
+
+current_theme() {
+	if [[ -s "$CURRENT_FILE" ]]; then
+		cat "$CURRENT_FILE"
+	else
+		echo "$DEFAULT_THEME"
+	fi
+}
+
+theme_file() {
+	local name="$1"
+	local file="$THEMES_DIR/$name/theme.conf"
+	[[ -f "$file" ]] || die "unknown theme '$name' (see: moltenarch-theme list)"
+	echo "$file"
+}
+
+# Load KEY=value pairs of a theme into the THEME associative array.
+declare -A THEME
+load_theme() {
+	local file
+	file="$(theme_file "$1")"
+	local key value
+	while IFS='=' read -r key value; do
+		[[ -z "$key" || "$key" == \#* ]] && continue
+		THEME["$key"]="$value"
+	done <"$file"
+}
+
+# Render one template: replace every @KEY@ with its value.
+render_template() {
+	local source="$1" destination="$2"
+	local sed_script="" key
+	for key in "${!THEME[@]}"; do
+		sed_script+="s|@${key}@|${THEME[$key]}|g;"
+	done
+	install -d "$(dirname "$destination")"
+	sed "$sed_script" "$source" >"$destination"
+	# A leftover placeholder means the template asks for a key the theme lacks.
+	if grep -q '@[A-Z_]\+@' "$destination"; then
+		printf 'moltenarch-theme: warning: unresolved placeholders in %s\n' "$destination" >&2
+	fi
+}
+
+render_all_templates() {
+	local app_dir app template
+	for app_dir in "$TEMPLATES_DIR"/*/; do
+		[[ -d "$app_dir" ]] || continue
+		app="$(basename "$app_dir")"
+		local destination="${TEMPLATE_DESTINATIONS[$app]:-$CONFIG_HOME/$app}"
+		for template in "$app_dir"*; do
+			[[ -f "$template" ]] || continue
+			render_template "$template" "$destination/$(basename "$template")"
+		done
+	done
+}
+
+run_hooks() {
+	local hook
+	for hook in "$HOOKS_DIR"/*.sh; do
+		[[ -x "$hook" ]] || continue
+		# Hooks receive the theme as environment variables (THEME_ACCENT, ...).
+		env "${THEME_ENV[@]}" "$hook" || printf 'moltenarch-theme: hook %s failed\n' "$(basename "$hook")" >&2
+	done
+}
+
+apply_theme() {
+	local name="$1"
+	load_theme "$name"
+	# Build the environment block once for hooks.
+	THEME_ENV=()
+	local key
+	for key in "${!THEME[@]}"; do
+		THEME_ENV+=("THEME_${key}=${THEME[$key]}")
+	done
+	install -d "$STATE_DIR"
+	render_all_templates
+	echo "$name" >"$CURRENT_FILE"
+	run_hooks
+	if command -v notify-send >/dev/null 2>&1; then
+		notify-send -a "MoltenArch" -i preferences-desktop-theme "Theme: ${THEME[DISPLAY_NAME]}" "Accent ${THEME[ACCENT]}" 2>/dev/null || true
+	fi
+}
+
+next_theme() {
+	local themes=() current index
+	while IFS= read -r line; do themes+=("$line"); done < <(list_themes)
+	current="$(current_theme)"
+	for index in "${!themes[@]}"; do
+		if [[ "${themes[$index]}" == "$current" ]]; then
+			echo "${themes[$(( (index + 1) % ${#themes[@]} ))]}"
+			return
+		fi
+	done
+	echo "${themes[0]}"
+}
+
+menu_theme() {
+	command -v rofi >/dev/null 2>&1 || die "rofi is not installed"
+	local choice
+	choice="$(list_themes | rofi -dmenu -i -p "Theme" -theme "$CONFIG_HOME/rofi/menu.rasi" 2>/dev/null || true)"
+	[[ -n "$choice" ]] && apply_theme "$choice"
+}
+
+declare -a THEME_ENV=()
+case "${1:-}" in
+	list) list_themes ;;
+	current) current_theme ;;
+	apply) [[ -n "${2:-}" ]] || die "usage: moltenarch-theme apply <name>"; apply_theme "$2" ;;
+	next) apply_theme "$(next_theme)" ;;
+	show) cat "$(theme_file "${2:-$(current_theme)}")" ;;
+	menu) menu_theme ;;
+	-h|--help|help|"") usage ;;
+	*) die "unknown command '$1' (try --help)" ;;
+esac

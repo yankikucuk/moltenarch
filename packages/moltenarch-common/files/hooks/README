@@ -1,0 +1,3 @@
+Hook scripts run by moltenarch-theme after a theme is rendered. Window
+manager editions install their own hooks here (for example i3.sh); the
+common package ships none of its own yet.

@@ -1,0 +1,10 @@
+post_install() {
+	cat <<'MESSAGE'
+MoltenArch: run `moltenarch-theme apply <name>` once per user to render the
+theme into ~/.config (window manager sessions do this on first login).
+MESSAGE
+}
+
+post_upgrade() {
+	post_install
+}

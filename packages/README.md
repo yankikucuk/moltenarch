@@ -1,8 +1,24 @@
 # Packages
 
-One directory per MoltenArch package, each with a `PKGBUILD` and its files,
-named with the `moltenarch-` prefix (for example `moltenarch-i3wm`). Packages
-are built with `makepkg` inside the build VM and published to the
-`moltenarch` pacman repository by the scripts in `build/repo/`.
+One directory per MoltenArch package, each with a `PKGBUILD` and a `files/`
+tree that the PKGBUILD copies into place. Names carry the `moltenarch-`
+prefix. Packages are built with `makepkg` inside the build VM and published
+to the `moltenarch` pacman repository by `build/repo/build-packages.sh`
+(see `docs/adr/0009-local-package-repository.md`).
 
-Empty until the i3wm edition work starts (phase 2).
+| Package | Contents |
+|---------|----------|
+| `moltenarch-common` | Theme definitions (generated from `artwork/palette`), the `moltenarch-theme` switcher, application templates, rofi menus, shared commands (launcher, power menu, Wi-Fi, volume, brightness) and default user configs for kitty, alacritty, rofi, dunst and GTK |
+| `moltenarch-wallpapers` | One wallpaper per theme, rendered from `artwork/wallpapers/*.svg` at build time |
+| `moltenarch-installer` | The text-mode installer built from `installer/` (Go), a desktop entry and a terminal launcher |
+| `moltenarch-i3wm` | The i3 edition: split i3 configuration, polybar, picom, theme hook and X11 helper commands (screenshot, lock, key list, autostart) |
+
+## Conventions
+
+- `files/skel/` is installed to `/etc/skel` and becomes the default home
+  layout; user-editable files live there.
+- `files/templates/<app>/` holds `@KEY@` templates that `moltenarch-theme`
+  renders; generated files are never user-edited (their header says so).
+- `files/hooks/` scripts run after a theme is applied.
+- `files/bin/` commands are installed to `/usr/bin` with the `moltenarch-`
+  prefix so they are easy to discover with tab completion.

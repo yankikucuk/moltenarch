@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Application launcher: rofi in drun mode with the MoltenArch menu look.
+# Usage: moltenarch-launcher [run|window]   (default: applications)
+set -euo pipefail
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+case "${1:-drun}" in
+	run) exec rofi -show run -theme "$CONFIG_HOME/rofi/menu.rasi" ;;
+	window) exec rofi -show window -theme "$CONFIG_HOME/rofi/menu.rasi" ;;
+	*) exec rofi -show drun -theme "$CONFIG_HOME/rofi/menu.rasi" ;;
+esac

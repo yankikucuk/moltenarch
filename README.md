@@ -26,7 +26,7 @@ Status: early development. Nothing is released yet.
 | `build/iso/` | archiso profile that produces the live ISO, plus build and QEMU test scripts |
 | `build/repo/` | Scripts that build packages and publish the `moltenarch` pacman repository |
 | `packages/` | One directory per package (`PKGBUILD` and files), prefixed `moltenarch-` |
-| `installer/` | The text-mode installer (Go) |
+| `installer/` | The text-mode installer (Go); see [docs/installer.md](docs/installer.md) |
 | `artwork/` | Wallpapers, icons, cursors and logo sources |
 | `docs/` | Guides and architecture decision records (`docs/adr/`) |
 
@@ -41,6 +41,8 @@ cd build/vm
 ./run-build-vm.sh --daemon # boots the VM in the background
 ./provision-build-vm.sh    # installs build tooling and syncs this repository
 ./ssh-build-vm.sh          # opens a root shell in the VM
+cd ../repo && ./build-packages-in-vm.sh   # builds the MoltenArch packages
+cd ../iso && ./build-iso-in-vm.sh         # builds the live ISO
 ```
 
 See [docs/build-environment.md](docs/build-environment.md) for details and

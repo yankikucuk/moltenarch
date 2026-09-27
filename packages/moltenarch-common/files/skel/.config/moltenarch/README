@@ -1,0 +1,2 @@
+This directory holds MoltenArch's per-user state: the current theme name and
+generated files such as the X resources. It is managed by moltenarch-theme.

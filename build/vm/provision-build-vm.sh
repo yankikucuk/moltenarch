@@ -7,7 +7,7 @@
 # What it installs:
 #   - a full system update
 #   - base-devel, git, and the archiso runtime dependencies
-#   - a checkout of this repository at /root/moltenarch, synced from the Mac
+#   - a checkout of this repository at /srv/moltenarch, synced from the Mac
 #     with rsync (the VM has no GitHub credentials on purpose)
 
 set -euo pipefail
@@ -17,7 +17,8 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/vm.conf.sh"
 
 REPO_ROOT="$(cd "$VM_DIR/../.." && pwd)"
-GUEST_REPO="/root/moltenarch"
+# Outside /root so the unprivileged package builder can read and write it.
+GUEST_REPO="/srv/moltenarch"
 
 ssh_vm() {
 	"$VM_DIR/ssh-build-vm.sh" "$@"
@@ -43,10 +44,29 @@ ssh_vm 'pacman -S --noconfirm --needed \
 	grub openssl python \
 	pacman-contrib devtools-alarm'
 
+log "creating the unprivileged package build user"
+# makepkg refuses to run as root; builder may run pacman through sudo without
+# a password so that --syncdeps can install build dependencies.
+ssh_vm 'id builder >/dev/null 2>&1 || useradd -m -s /bin/bash builder
+	install -m 440 /dev/stdin /etc/sudoers.d/10-builder <<SUDOERS
+builder ALL=(ALL) NOPASSWD: /usr/bin/pacman
+SUDOERS
+	visudo -c -q'
+
+log "registering the local moltenarch repository with pacman"
+# build-packages.sh refreshes this repository after every package so that
+# makepkg --syncdeps can install moltenarch-* dependencies.
+ssh_vm "grep -q '^\[moltenarch\]' /etc/pacman.conf || printf '\n[moltenarch]\nSigLevel = Optional TrustAll\nServer = file://%s/build/repo/out\n' '$GUEST_REPO' >>/etc/pacman.conf
+	install -d -o builder -g builder '$GUEST_REPO/build/repo/out'
+	[ -e '$GUEST_REPO/build/repo/out/moltenarch.db.tar.gz' ] || { sudo -u builder tar -czf '$GUEST_REPO/build/repo/out/moltenarch.db.tar.gz' --files-from /dev/null; ln -sf moltenarch.db.tar.gz '$GUEST_REPO/build/repo/out/moltenarch.db'; }"
+
+log "installing package build dependencies"
+ssh_vm 'pacman -S --noconfirm --needed librsvg imagemagick'
+
 log "syncing repository to $GUEST_REPO"
 rsync -az --delete \
 	--exclude '/build/vm/cache' --exclude '/build/vm/state' --exclude '/build/vm/keys' \
-	--exclude '/.git' \
+	--exclude '/build/iso/out' --exclude '/build/repo/out' --exclude '/.git' \
 	-e "ssh -i $VM_SSH_KEY -p $VM_SSH_PORT -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR" \
 	"$REPO_ROOT/" "root@localhost:$GUEST_REPO/"
 
@@ -60,6 +80,8 @@ if [ "$running_kernel" != "$installed_kernel" ]; then
 	sleep 10
 	ssh_vm --wait
 fi
+
+ssh_vm "chown -R builder:builder $GUEST_REPO"
 
 log "provisioned. Versions:"
 ssh_vm 'uname -r; pacman -Q linux-aarch64 systemd git'

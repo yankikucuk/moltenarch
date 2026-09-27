@@ -7,12 +7,20 @@ The live ISO is produced by upstream `mkarchiso` from the profile in
 ## Commands
 
 ```sh
-cd build/iso
+cd build/repo
+./build-packages-in-vm.sh   # build packages/* into the local moltenarch repository
+cd ../iso
 ./build-iso-in-vm.sh        # sync repo into the VM, build, fetch the ISO to out/
 ./test-iso.sh               # automated boot test over the serial console
+./screenshot-iso.sh         # headless boot with screenshots of the desktop
+./test-install.sh           # drive the installer onto a blank disk, boot the result
+./console-iso.sh -- <cmd>   # run one command as root inside the booted ISO
 ./run-iso.sh                # boot the newest ISO in QEMU, serial console here
 ./run-iso.sh --graphical    # same with a display window
 ```
+
+The ISO installs MoltenArch's own packages from the repository that
+`build/repo` produces, so packages are built first (ADR 9).
 
 Inside the VM, `build-iso.sh` can be run directly; it is what the wrapper
 calls over SSH.
@@ -48,12 +56,26 @@ calls over SSH.
   `archlinux`.
 - **Serial console.** Root autologin on `ttyAMA0` mirrors the tty1 autologin
   so the live system is usable from `run-iso.sh` without a display.
+- **Live desktop.** SDDM logs `liveuser` (no password, passwordless sudo)
+  into the i3 session automatically; NetworkManager owns networking so the
+  Wi-Fi menu and tray applet work. Root is still available on the serial
+  console and over SSH.
+- **Local repository.** `pacman.conf` lists `[moltenarch]` with a `file://`
+  server pointing at `build/repo/out` inside the VM, unsigned for now.
 
 ## Verifying a build
 
 `test-iso.sh` boots the ISO under UEFI in QEMU, selects the serial-console
 GRUB entry, waits for the root shell and checks the kernel architecture, the
 hostname, DHCP networking and the package count, then powers off. The
-transcript lands in `out/test/boot-test.log`. A build counts as done when
-this test passes and the graphical entry has been checked by hand once with
-`run-iso.sh --graphical`.
+transcript lands in `out/test/boot-test.log`. `screenshot-iso.sh` boots the
+default graphical entry headlessly and saves PNG screenshots of the display
+to `out/test/screenshots/`. `test-install.sh` runs the installer over the
+serial console with default answers onto a blank virtual disk, then boots
+that disk alone and screenshots it. `console-iso.sh` boots the ISO with a
+display attached and runs one command on the serial console, which is how
+session logs and process state are inspected without a window.
+
+A build counts as done when the boot test passes, the screenshots show the
+i3 desktop with the bar and wallpaper, and the installation test reaches the
+installed system's login screen.

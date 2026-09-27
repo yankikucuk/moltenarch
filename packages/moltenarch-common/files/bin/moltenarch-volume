@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Volume control with an on-screen notification (pamixer + dunst).
+# Usage: moltenarch-volume up|down|mute|mic-mute
+set -euo pipefail
+step=5
+notify() {
+	local level="$1" icon="$2"
+	notify-send -a MoltenArch -h string:x-dunst-stack-tag:volume -h "int:value:$level" -i "$icon" "Volume" "${level}%"
+}
+case "${1:-}" in
+	up) pamixer --increase "$step" ;;
+	down) pamixer --decrease "$step" ;;
+	mute) pamixer --toggle-mute ;;
+	mic-mute) pamixer --default-source --toggle-mute; exit 0 ;;
+	*) echo "usage: moltenarch-volume up|down|mute|mic-mute" >&2; exit 1 ;;
+esac
+if [[ "$(pamixer --get-mute)" == "true" ]]; then
+	notify 0 audio-volume-muted
+else
+	notify "$(pamixer --get-volume)" audio-volume-high
+fi

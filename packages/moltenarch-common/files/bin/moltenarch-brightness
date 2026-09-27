@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Screen brightness control with an on-screen notification (brightnessctl).
+# Usage: moltenarch-brightness up|down
+set -euo pipefail
+case "${1:-}" in
+	up) brightnessctl --quiet set +5% ;;
+	down) brightnessctl --quiet set 5%- ;;
+	*) echo "usage: moltenarch-brightness up|down" >&2; exit 1 ;;
+esac
+current="$(brightnessctl get)"; maximum="$(brightnessctl max)"
+percent=$(( current * 100 / maximum ))
+notify-send -a MoltenArch -h string:x-dunst-stack-tag:brightness -h "int:value:$percent" -i display-brightness "Brightness" "${percent}%"

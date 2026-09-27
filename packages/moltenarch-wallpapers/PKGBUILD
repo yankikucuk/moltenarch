@@ -1,0 +1,36 @@
+# Maintainer: Yankı Küçük <kendinikertenkelebek@me.com>
+#
+# MoltenArch wallpapers, rendered at build time from the SVG sources kept in
+# artwork/wallpapers/ (generated from artwork/palette/palette.json). One
+# wallpaper per theme, 3840x2160 PNG.
+
+pkgname=moltenarch-wallpapers
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="MoltenArch wallpapers, one per theme"
+arch=('any')
+url="https://github.com/yankikucuk/moltenarch"
+license=('GPL-3.0-or-later')
+makedepends=('librsvg')
+options=('!strip')
+
+# The SVG sources live in the repository's artwork tree, not in this package
+# directory, so that the palette generators own them.
+_artwork_dir="$(cd "${startdir:-.}/../../artwork/wallpapers" 2>/dev/null && pwd)"
+
+prepare() {
+	[[ -d "$_artwork_dir" ]] || { echo "artwork/wallpapers not found next to the packages tree" >&2; return 1; }
+	cp "$_artwork_dir"/*.svg "$srcdir/"
+}
+
+build() {
+	local svg
+	for svg in "$srcdir"/*.svg; do
+		rsvg-convert --width 3840 --height 2160 --format png --output "${svg%.svg}.png" "$svg"
+	done
+}
+
+package() {
+	install -d "$pkgdir/usr/share/moltenarch/wallpapers"
+	install -m 644 "$srcdir"/*.png "$pkgdir/usr/share/moltenarch/wallpapers/"
+}

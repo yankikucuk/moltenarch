@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Show the i3 key bindings in a searchable rofi list (bound to $mod+F1).
+set -euo pipefail
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+# shellcheck disable=SC2016  # $mod is a literal i3 variable name, not a shell one
+grep -hE '^\s*bindsym' "$CONFIG_HOME/i3/config.d/"*.conf \
+	| sed -E 's/^\s*bindsym\s+//; s/\$mod/Super/g; s/\s+(exec --no-startup-id|exec)\s+/  →  /; s/\s{2,}/  /g' \
+	| rofi -dmenu -i -p "Keys" -theme "$CONFIG_HOME/rofi/menu.rasi" >/dev/null || true

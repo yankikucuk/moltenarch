@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Session autostart for the MoltenArch i3 edition (run once per login by i3).
+# Applies the theme on a fresh home, sets wallpaper and X resources, starts
+# the compositor, notifications, tray applets and the policy agent.
+set -uo pipefail
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+
+# First login: no rendered theme yet, so render the default and reload i3.
+if [[ ! -f "$CONFIG_HOME/i3/config.d/00-theme.conf" ]]; then
+	moltenarch-theme apply "$(moltenarch-theme current)"
+fi
+
+xrdb -merge "$CONFIG_HOME/moltenarch/Xresources" 2>/dev/null
+xsetroot -cursor_name left_ptr
+wallpaper="$(grep '^WALLPAPER=' "/usr/share/moltenarch/themes/$(moltenarch-theme current)/theme.conf" | cut -d= -f2-)"
+[[ -f "$wallpaper" ]] && hsetroot -cover "$wallpaper"
+
+start_once() {
+	pgrep -x "$1" >/dev/null || "$@" &
+}
+start_once xsettingsd
+start_once picom --config "$CONFIG_HOME/picom/picom.conf"
+start_once dunst
+start_once nm-applet
+start_once xfce4-power-manager
+pgrep -f polkit-gnome-authentication-agent-1 >/dev/null || /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &

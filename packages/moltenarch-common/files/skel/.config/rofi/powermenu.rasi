@@ -1,0 +1,59 @@
+/* MoltenArch power menu: a compact horizontal row of icons. */
+@import "theme.rasi"
+
+configuration {
+    show-icons: false;
+}
+
+window {
+    location: center;
+    width: 520px;
+    background-color: @background;
+    border: 2px;
+    border-color: @accent;
+    border-radius: 12px;
+    padding: 20px;
+}
+
+mainbox {
+    background-color: transparent;
+    children: [ "message", "listview" ];
+    spacing: 16px;
+}
+
+message {
+    background-color: transparent;
+}
+
+textbox {
+    background-color: transparent;
+    text-color: @foreground-dim;
+    horizontal-align: 0.5;
+}
+
+listview {
+    background-color: transparent;
+    columns: 5;
+    lines: 1;
+    spacing: 10px;
+}
+
+element {
+    background-color: @background-alt;
+    text-color: @foreground;
+    border-radius: 10px;
+    padding: 22px 0;
+}
+
+element selected.normal {
+    background-color: @accent;
+    text-color: @background;
+}
+
+element-text {
+    background-color: transparent;
+    text-color: inherit;
+    font: "JetBrainsMono Nerd Font 22";
+    horizontal-align: 0.5;
+    vertical-align: 0.5;
+}

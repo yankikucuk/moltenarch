@@ -1,6 +1,6 @@
 # 7. Single repository
 
-Date: 2026-09-26. Status: proposed, awaiting confirmation.
+Date: 2026-09-26. Status: accepted (confirmed 2026-09-27).
 
 ## Context
 

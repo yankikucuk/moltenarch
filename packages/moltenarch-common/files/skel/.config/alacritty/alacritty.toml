@@ -1,0 +1,15 @@
+# MoltenArch default alacritty configuration. Colours and fonts come from
+# theme.toml, which moltenarch-theme regenerates; edit this file freely.
+[general]
+import = ["~/.config/alacritty/theme.toml"]
+
+[window]
+padding = { x = 12, y = 12 }
+dynamic_padding = true
+decorations = "None"
+
+[scrolling]
+history = 10000
+
+[cursor]
+style = { shape = "Beam", blinking = "Off" }

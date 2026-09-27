@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Wi-Fi picker on top of NetworkManager: lists networks in rofi and connects,
+# asking for a password when the network is secured and not yet known.
+set -euo pipefail
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+menu() { rofi -dmenu -i -p "$1" -theme "$CONFIG_HOME/rofi/menu.rasi"; }
+
+nmcli device wifi rescan >/dev/null 2>&1 || true
+networks="$(nmcli --terse --fields SSID,SECURITY,SIGNAL device wifi list | awk -F: '$1 != "" {printf "%s\t%s\t%s%%\n", $1, ($2 == "" ? "open" : $2), $3}' | sort -t$'\t' -k3 -r | uniq)"
+[[ -n "$networks" ]] || { notify-send -a MoltenArch "Wi-Fi" "No networks found"; exit 0; }
+
+choice="$(printf '%s\n' "$networks" | column -t -s$'\t' | menu "Wi-Fi" || true)"
+[[ -n "$choice" ]] || exit 0
+ssid="$(printf '%s' "$choice" | awk '{print $1}')"
+security="$(printf '%s' "$choice" | awk '{print $2}')"
+
+if nmcli --terse --fields NAME connection show | grep -qx "$ssid"; then
+	nmcli connection up "$ssid" && notify-send -a MoltenArch "Wi-Fi" "Connected to $ssid"
+elif [[ "$security" == "open" ]]; then
+	nmcli device wifi connect "$ssid" && notify-send -a MoltenArch "Wi-Fi" "Connected to $ssid"
+else
+	password="$(rofi -dmenu -password -p "Password for $ssid" -theme "$CONFIG_HOME/rofi/menu.rasi" || true)"
+	[[ -n "$password" ]] || exit 0
+	nmcli device wifi connect "$ssid" password "$password" && notify-send -a MoltenArch "Wi-Fi" "Connected to $ssid"
+fi
