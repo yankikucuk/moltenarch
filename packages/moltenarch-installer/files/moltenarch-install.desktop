@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install MoltenArch
+Comment=Install MoltenArch to a disk
+Exec=moltenarch-install-launcher
+Icon=system-software-install
+Terminal=false
+Categories=System;

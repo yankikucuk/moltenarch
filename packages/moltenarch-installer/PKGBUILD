@@ -1,0 +1,46 @@
+# Maintainer: Yankı Küçük <kendinikertenkelebek@me.com>
+#
+# The MoltenArch text-mode installer (docs/installer.md), built from the Go
+# sources in the repository's installer/ tree. Go modules are downloaded at
+# build time; the build VM has network access.
+
+pkgname=moltenarch-installer
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="MoltenArch text-mode installer"
+arch=('aarch64')
+url="https://github.com/yankikucuk/moltenarch"
+license=('GPL-3.0-or-later')
+depends=(
+	'arch-install-scripts' 'gptfdisk' 'parted' 'util-linux'
+	'dosfstools' 'e2fsprogs' 'btrfs-progs' 'cryptsetup' 'rsync' 'efibootmgr'
+)
+makedepends=('go')
+options=('!strip')
+
+_source_dir="$(cd "${startdir:-.}/../../installer" 2>/dev/null && pwd)"
+
+prepare() {
+	[[ -d "$_source_dir" ]] || { echo "installer/ not found next to the packages tree" >&2; return 1; }
+	rm -rf "$srcdir/installer"
+	cp -r "$_source_dir" "$srcdir/installer"
+	cp -af ../files/. "$srcdir"
+}
+
+build() {
+	cd "$srcdir/installer"
+	export CGO_ENABLED=0 GOFLAGS="-mod=mod -trimpath" GOPATH="$srcdir/gopath"
+	go build -ldflags "-s -w" -o "$srcdir/moltenarch-install" ./cmd/moltenarch-install
+}
+
+check() {
+	cd "$srcdir/installer"
+	export GOFLAGS="-mod=mod" GOPATH="$srcdir/gopath"
+	go test ./...
+}
+
+package() {
+	install -Dm755 "$srcdir/moltenarch-install" "$pkgdir/usr/bin/moltenarch-install"
+	install -Dm755 "$srcdir/moltenarch-install-launcher" "$pkgdir/usr/bin/moltenarch-install-launcher"
+	install -Dm644 "$srcdir/moltenarch-install.desktop" "$pkgdir/usr/share/applications/moltenarch-install.desktop"
+}

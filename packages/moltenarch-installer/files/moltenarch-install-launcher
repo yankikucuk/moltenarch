@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Opens the installer in a terminal window from the desktop (menu entry and
+# the $mod+Shift+i binding). sudo asks nothing on the live ISO.
+set -euo pipefail
+exec kitty --class moltenarch-installer --title "MoltenArch installer" -e sudo moltenarch-install "$@"
