@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Show the sway key bindings in a searchable menu (bound to $mod+F1).
+set -euo pipefail
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+# shellcheck disable=SC2016  # $mod is a literal sway variable name, not a shell one
+grep -hE '^\s*bindsym' "$CONFIG_HOME/sway/config.d/"*.conf \
+	| sed -E 's/^\s*bindsym\s+//; s/\$mod/Super/g; s/\s+exec\s+/  →  /; s/\s{2,}/  /g' \
+	| moltenarch-menu --prompt "Keys" >/dev/null || true

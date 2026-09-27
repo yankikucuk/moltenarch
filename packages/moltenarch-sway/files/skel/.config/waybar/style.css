@@ -1,0 +1,42 @@
+/* MoltenArch waybar look. Colours are defined in theme.css (generated). */
+@import "theme.css";
+
+* {
+    font-family: "JetBrainsMono Nerd Font", monospace;
+    font-size: 13px;
+    min-height: 0;
+}
+window#waybar {
+    background: @bg;
+    color: @fg;
+    border-bottom: 2px solid @border;
+}
+#workspaces button {
+    padding: 0 10px;
+    color: @fg_dim;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+}
+#workspaces button.focused {
+    color: @bg;
+    background: @accent;
+}
+#workspaces button.urgent {
+    color: @bg;
+    background: @urgent;
+}
+#window {
+    color: @fg_dim;
+    padding: 0 8px;
+}
+#clock, #network, #pulseaudio, #battery, #tray, #custom-power {
+    padding: 0 8px;
+    color: @fg;
+}
+#clock { color: @fg; }
+#network.disconnected { color: @fg_muted; }
+#pulseaudio.muted { color: @fg_muted; }
+#battery.warning { color: @warning; }
+#battery.critical { color: @urgent; }
+#custom-power { color: @accent; padding-right: 12px; }

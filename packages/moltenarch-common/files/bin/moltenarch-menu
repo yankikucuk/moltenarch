@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Themed menu picker shared by the MoltenArch scripts: reads choices on
+# stdin, prints the chosen line. Uses rofi on X11 and fuzzel on Wayland so
+# the same scripts work in the i3 and the Sway editions.
+#
+# Usage: moltenarch-menu [--password] [--prompt TEXT] [--message TEXT] [--theme NAME]
+#   --theme NAME   rofi layout file (menu, powermenu); fuzzel has one look
+set -euo pipefail
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+prompt="Select"
+message=""
+theme="menu"
+password=false
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--prompt) prompt="$2"; shift 2 ;;
+		--message) message="$2"; shift 2 ;;
+		--theme) theme="$2"; shift 2 ;;
+		--password) password=true; shift ;;
+		*) echo "moltenarch-menu: unknown option $1" >&2; exit 1 ;;
+	esac
+done
+
+if [[ -n "${WAYLAND_DISPLAY:-}" ]] && command -v fuzzel >/dev/null 2>&1; then
+	args=(--dmenu --prompt "$prompt: ")
+	[[ "$password" == true ]] && args+=(--password)
+	if [[ "$password" == true ]]; then
+		# fuzzel --dmenu with --password ignores stdin choices; it only asks.
+		exec fuzzel "${args[@]}" </dev/null
+	fi
+	exec fuzzel "${args[@]}"
+fi
+
+args=(-dmenu -i -p "$prompt" -theme "$CONFIG_HOME/rofi/$theme.rasi")
+[[ -n "$message" ]] && args+=(-mesg "$message")
+[[ "$password" == true ]] && args+=(-password)
+exec rofi "${args[@]}"

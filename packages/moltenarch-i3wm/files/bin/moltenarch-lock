@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-# Lock the X session with i3lock in the theme's background colour.
-set -euo pipefail
-theme="/usr/share/moltenarch/themes/$(moltenarch-theme current)/theme.conf"
-colour="$(grep '^BG=' "$theme" | cut -d= -f2 | tr -d '#')"
-exec i3lock --color="${colour:-0e0e10}" --ignore-empty-password --show-failed-attempts

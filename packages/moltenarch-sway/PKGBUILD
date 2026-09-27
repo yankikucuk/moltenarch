@@ -1,0 +1,46 @@
+# Maintainer: Yankı Küçük <kendinikertenkelebek@me.com>
+#
+# MoltenArch Sway edition: the i3 edition's layout and key bindings on
+# Wayland, with waybar, swaylock, grim and slurp, fuzzel menus and the theme
+# hook that reloads them. Colours come from moltenarch-common's themes.
+
+pkgname=moltenarch-sway
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="MoltenArch Sway (Wayland) edition"
+arch=('any')
+url="https://github.com/yankikucuk/moltenarch"
+license=('GPL-3.0-or-later')
+depends=(
+	'moltenarch-common'
+	'sway' 'swaybg' 'swaylock' 'swayidle' 'waybar' 'xorg-xwayland'
+	'grim' 'slurp' 'wl-clipboard' 'fuzzel'
+	'xdg-desktop-portal-wlr' 'xdg-desktop-portal-gtk'
+	'polkit-gnome' 'network-manager-applet'
+)
+options=('!strip' 'emptydirs')
+
+prepare() {
+	cp -af ../files/. "$srcdir"
+}
+
+package() {
+	local share="$pkgdir/usr/share/moltenarch"
+
+	install -d "$share/templates" "$share/hooks"
+	cp -r "$srcdir/templates/." "$share/templates/"
+	install -m 755 "$srcdir"/hooks/* "$share/hooks/"
+	find "$share/templates" -type d -exec chmod 755 {} +
+	find "$share/templates" -type f -exec chmod 644 {} +
+
+	install -d "$pkgdir/usr/bin"
+	install -m 755 "$srcdir"/bin/* "$pkgdir/usr/bin/"
+
+	# Session entry for the display manager; it starts the wrapper below.
+	install -Dm644 "$srcdir/session/moltenarch-sway.desktop" "$pkgdir/usr/share/wayland-sessions/moltenarch-sway.desktop"
+
+	install -d "$pkgdir/etc/skel"
+	cp -r "$srcdir/skel/." "$pkgdir/etc/skel/"
+	find "$pkgdir/etc/skel" -type d -exec chmod 755 {} +
+	find "$pkgdir/etc/skel" -type f -exec chmod 644 {} +
+}

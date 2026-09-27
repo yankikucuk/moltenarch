@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Session autostart for the MoltenArch Sway edition (run once per login by
+# sway). Renders the theme on a fresh home, then starts notifications, tray
+# applets, the policy agent and the idle locker.
+set -uo pipefail
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+
+if [[ ! -f "$CONFIG_HOME/sway/config.d/00-theme.conf" ]]; then
+	moltenarch-theme apply "$(moltenarch-theme current)"
+	swaymsg reload
+fi
+
+start_once() {
+	pgrep -x "$1" >/dev/null || "$@" &
+}
+start_once dunst
+start_once nm-applet
+pgrep -f polkit-gnome-authentication-agent-1 >/dev/null || /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
+pgrep -x swayidle >/dev/null || swayidle -w timeout 600 'moltenarch-lock' timeout 900 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' before-sleep 'moltenarch-lock' &

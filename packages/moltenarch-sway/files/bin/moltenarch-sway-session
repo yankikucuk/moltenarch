@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Starts the MoltenArch Sway session with the environment Wayland
+# applications expect. Software rendering is allowed so the session also
+# comes up on virtual machines and boards without a GLES driver.
+set -euo pipefail
+export XDG_CURRENT_DESKTOP=sway
+export XDG_SESSION_TYPE=wayland
+export XDG_SESSION_DESKTOP=sway
+export QT_QPA_PLATFORM="wayland;xcb"
+export QT_QPA_PLATFORMTHEME=qt6ct
+export MOZ_ENABLE_WAYLAND=1
+export _JAVA_AWT_WM_NONREPARENTING=1
+export WLR_RENDERER_ALLOW_SOFTWARE=1
+export WLR_NO_HARDWARE_CURSORS="${WLR_NO_HARDWARE_CURSORS:-1}"
+export XCURSOR_THEME=capitaine-cursors
+export XCURSOR_SIZE=24
+exec sway "$@"

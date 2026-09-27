@@ -1,0 +1,44 @@
+// MoltenArch waybar. Colours come from theme.css (generated); edit modules
+// and layout here freely.
+{
+    "layer": "top",
+    "position": "top",
+    "height": 34,
+    "spacing": 8,
+    "modules-left": ["sway/workspaces", "sway/window"],
+    "modules-center": ["clock"],
+    "modules-right": ["network", "pulseaudio", "battery", "tray", "custom/power"],
+    "sway/workspaces": {
+        "disable-scroll": true,
+        "all-outputs": false,
+        "format": "{icon}",
+        "format-icons": {
+            "1": "", "2": "", "3": "", "4": "", "5": "", "6": "", "7": "", "8": "",
+            "urgent": "", "default": ""
+        }
+    },
+    "sway/window": { "max-length": 60 },
+    "clock": { "format": "󰃭 {:%a %d %b  %H:%M}", "tooltip-format": "<tt>{calendar}</tt>" },
+    "network": {
+        "format-wifi": "󰤨 {essid}",
+        "format-ethernet": "󰈀 {ipaddr}",
+        "format-disconnected": "󰤮 offline",
+        "tooltip-format": "{ifname}: {ipaddr}",
+        "on-click": "moltenarch-network"
+    },
+    "pulseaudio": {
+        "format": "{icon} {volume}%",
+        "format-muted": "󰝟 muted",
+        "format-icons": { "default": ["󰕿", "󰖀", "󰕾"] },
+        "on-click": "pavucontrol",
+        "on-click-right": "moltenarch-volume mute"
+    },
+    "battery": {
+        "states": { "warning": 25, "critical": 10 },
+        "format": "{icon} {capacity}%",
+        "format-charging": "󰂄 {capacity}%",
+        "format-icons": ["󰁺", "󰁼", "󰁾", "󰂀", "󰁹"]
+    },
+    "tray": { "spacing": 8 },
+    "custom/power": { "format": "⏻", "tooltip": false, "on-click": "moltenarch-powermenu" }
+}

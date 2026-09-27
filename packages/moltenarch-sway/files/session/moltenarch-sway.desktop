@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Sway
+Comment=MoltenArch Sway session
+Exec=moltenarch-sway-session
+Type=Application
+DesktopNames=sway

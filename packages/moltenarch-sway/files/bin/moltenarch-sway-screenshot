@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Screenshots on Wayland with grim and slurp: saved to ~/Pictures/Screenshots
+# and copied to the clipboard. Usage: moltenarch-sway-screenshot full|area|window
+set -euo pipefail
+directory="${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots"
+mkdir -p "$directory"
+file="$directory/$(date '+%Y-%m-%d_%H-%M-%S').png"
+case "${1:-full}" in
+	full) grim "$file" ;;
+	area) grim -g "$(slurp)" "$file" ;;
+	window) grim -g "$(swaymsg -t get_tree | jq -r '.. | select(.focused? == true) | .rect | "\(.x),\(.y) \(.width)x\(.height)"')" "$file" ;;
+	*) echo "usage: moltenarch-sway-screenshot full|area|window" >&2; exit 1 ;;
+esac
+wl-copy < "$file"
+notify-send -a MoltenArch -i "$file" "Screenshot saved" "$(basename "$file")"

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Power menu: lock, log out, suspend, reboot, shut down. Uses loginctl and
+# Power menu: lock, log out, suspend, reboot, shut down (rofi or fuzzel via
+# moltenarch-menu). Uses loginctl and
 # systemctl so it works under any window manager; the lock command is
 # the first of moltenarch-lock (edition specific) or loginctl lock-session.
 set -euo pipefail
-CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 uptime_text="$(uptime -p | sed 's/^up //')"
 
 lock="󰌾"; logout="󰍃"; suspend="󰒲"; reboot="󰜉"; shutdown="⏻"
 choice="$(printf '%s\n%s\n%s\n%s\n%s\n' "$lock" "$logout" "$suspend" "$reboot" "$shutdown" \
-	| rofi -dmenu -p "Power" -mesg "Uptime: $uptime_text" -theme "$CONFIG_HOME/rofi/powermenu.rasi" || true)"
+	| moltenarch-menu --prompt "Power" --message "Uptime: $uptime_text" --theme powermenu || true)"
 
 case "$choice" in
 	"$lock")

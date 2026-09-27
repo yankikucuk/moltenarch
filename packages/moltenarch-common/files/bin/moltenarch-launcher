@@ -1,8 +1,16 @@
 #!/usr/bin/env bash
-# Application launcher: rofi in drun mode with the MoltenArch menu look.
-# Usage: moltenarch-launcher [run|window]   (default: applications)
+# Application launcher: rofi on X11, fuzzel on Wayland, both in the
+# MoltenArch look. Usage: moltenarch-launcher [run|window]   (default: applications)
 set -euo pipefail
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+if [[ -n "${WAYLAND_DISPLAY:-}" ]] && command -v fuzzel >/dev/null 2>&1; then
+	case "${1:-drun}" in
+		run) compgen -c | sort -u | fuzzel --dmenu --prompt "Run: " | { read -r command && [[ -n "$command" ]] && exec "$command"; } ;;
+		window) swaymsg -t get_tree | jq -r '.. | select(.type? == "con" and .name != null and .pid? != null) | "\(.id)\t\(.name)"' | fuzzel --dmenu --prompt "Window: " | cut -f1 | { read -r id && [[ -n "$id" ]] && swaymsg "[con_id=$id] focus"; } ;;
+		*) exec fuzzel ;;
+	esac
+	exit 0
+fi
 case "${1:-drun}" in
 	run) exec rofi -show run -theme "$CONFIG_HOME/rofi/menu.rasi" ;;
 	window) exec rofi -show window -theme "$CONFIG_HOME/rofi/menu.rasi" ;;

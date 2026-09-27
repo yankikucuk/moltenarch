@@ -34,6 +34,8 @@ declare -A TEMPLATE_DESTINATIONS=(
 	[alacritty]="$CONFIG_HOME/alacritty"
 	[rofi]="$CONFIG_HOME/rofi"
 	[dunst]="$CONFIG_HOME/dunst/dunstrc.d"
+	[fuzzel]="$CONFIG_HOME/fuzzel"
+	[swaylock]="$CONFIG_HOME/swaylock"
 	[i3]="$CONFIG_HOME/i3/config.d"
 	[polybar]="$CONFIG_HOME/polybar"
 	[sway]="$CONFIG_HOME/sway/config.d"
@@ -150,9 +152,8 @@ next_theme() {
 }
 
 menu_theme() {
-	command -v rofi >/dev/null 2>&1 || die "rofi is not installed"
 	local choice
-	choice="$(list_themes | rofi -dmenu -i -p "Theme" -theme "$CONFIG_HOME/rofi/menu.rasi" 2>/dev/null || true)"
+	choice="$(list_themes | moltenarch-menu --prompt "Theme" 2>/dev/null || true)"
 	[[ -n "$choice" ]] && apply_theme "$choice"
 }
 

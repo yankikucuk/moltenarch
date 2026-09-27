@@ -12,7 +12,7 @@ arch=('any')
 url="https://github.com/yankikucuk/moltenarch"
 license=('GPL-3.0-or-later')
 depends=(
-	'bash' 'rofi' 'dunst' 'kitty' 'alacritty' 'libnotify' 'jq'
+	'bash' 'rofi' 'fuzzel' 'dunst' 'kitty' 'alacritty' 'libnotify' 'jq'
 	'pamixer' 'brightnessctl' 'networkmanager' 'playerctl'
 	'xdg-user-dirs' 'xdg-utils'
 	'ttf-jetbrains-mono-nerd' 'ttf-nerd-fonts-symbols' 'noto-fonts' 'noto-fonts-emoji'
@@ -20,6 +20,8 @@ depends=(
 	'moltenarch-wallpapers'
 )
 optdepends=(
+	'i3lock: screen locker for X11 sessions'
+	'swaylock: screen locker for Wayland sessions'
 	'thunar: default file manager'
 	'firefox: default web browser'
 	'geany: default text editor'
