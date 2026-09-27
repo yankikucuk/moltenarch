@@ -24,3 +24,8 @@ start_once dunst
 start_once nm-applet
 start_once xfce4-power-manager
 pgrep -f polkit-gnome-authentication-agent-1 >/dev/null || /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
+
+# Welcome window (moltenarch-welcome); it exits quietly when turned off.
+if command -v moltenarch-welcome >/dev/null 2>&1; then
+	(sleep 2; moltenarch-welcome --autostart) &
+fi

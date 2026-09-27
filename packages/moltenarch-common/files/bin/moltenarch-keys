@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Show the key bindings of the running edition (i3 or Sway) in a menu.
+set -euo pipefail
+if [[ -n "${WAYLAND_DISPLAY:-}" ]] && command -v moltenarch-sway-keys >/dev/null 2>&1; then
+	exec moltenarch-sway-keys
+fi
+exec moltenarch-i3-keys

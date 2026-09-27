@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome
+Comment=MoltenArch welcome window: install, themes, shortcuts and settings
+Exec=moltenarch-welcome
+Icon=system-help
+Terminal=false
+Categories=System;

@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""MoltenArch Welcome window.
+
+Shown on the first logins of a session (the window manager autostart runs
+`moltenarch-welcome --autostart`) and available from the application menu.
+It offers the installer on the live system, a theme picker that applies a
+theme immediately, the key binding list and the everyday settings tools.
+The accent colour follows the current MoltenArch theme.
+
+Usage: moltenarch-welcome [--autostart]
+  --autostart   exit quietly when the user turned the window off at startup
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gio, Gtk  # noqa: E402
+
+THEMES_DIR = Path("/usr/share/moltenarch/themes")
+BRANDING_DIR = Path("/usr/share/moltenarch/branding")
+CONFIG_HOME = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+STATE_DIR = CONFIG_HOME / "moltenarch"
+DISABLED_FLAG = STATE_DIR / "welcome-disabled"
+LIVE_MARKER = Path("/run/archiso")
+
+
+def read_theme(name: str) -> dict[str, str]:
+    """Parse a KEY=value theme definition."""
+    values: dict[str, str] = {}
+    path = THEMES_DIR / name / "theme.conf"
+    if not path.exists():
+        return values
+    for line in path.read_text().splitlines():
+        if line and not line.startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            values[key] = value
+    return values
+
+
+def current_theme_name() -> str:
+    try:
+        return subprocess.run(["moltenarch-theme", "current"], capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "rose"
+
+
+def list_themes() -> list[str]:
+    if not THEMES_DIR.exists():
+        return []
+    return sorted(entry.name for entry in THEMES_DIR.iterdir() if (entry / "theme.conf").exists())
+
+
+def session_name() -> str:
+    """Which edition is running: i3 or Sway, from the session environment."""
+    desktop = os.environ.get("XDG_CURRENT_DESKTOP", "") or os.environ.get("DESKTOP_SESSION", "")
+    if "sway" in desktop.lower():
+        return "Sway edition"
+    if "i3" in desktop.lower() or os.environ.get("I3SOCK"):
+        return "i3 edition"
+    return "desktop"
+
+
+def launch(command: list[str]) -> None:
+    """Start a program without waiting for it."""
+    try:
+        subprocess.Popen(command, start_new_session=True)
+    except OSError as error:
+        print(f"moltenarch-welcome: cannot start {command[0]}: {error}", file=sys.stderr)
+
+
+class WelcomeWindow(Adw.ApplicationWindow):
+    """The single window of the app."""
+
+    def __init__(self, app: Adw.Application) -> None:
+        super().__init__(application=app, title="Welcome to MoltenArch", default_width=720, default_height=640)
+        self.theme_buttons: dict[str, Gtk.ToggleButton] = {}
+        self.current = current_theme_name()
+
+        toolbar = Adw.ToolbarView()
+        header = Adw.HeaderBar()
+        header.set_show_title(False)
+        toolbar.add_top_bar(header)
+        self.set_content(toolbar)
+
+        scroller = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        toolbar.set_content(scroller)
+        clamp = Adw.Clamp(maximum_size=640, margin_top=8, margin_bottom=32, margin_start=24, margin_end=24)
+        scroller.set_child(clamp)
+        column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
+        clamp.set_child(column)
+
+        column.append(self.build_hero())
+        if LIVE_MARKER.exists():
+            column.append(self.build_install_group())
+        column.append(self.build_theme_group())
+        column.append(self.build_tools_group())
+        column.append(self.build_startup_group())
+        self.apply_accent(self.current)
+
+    # Sections ---------------------------------------------------------------
+
+    def build_hero(self) -> Gtk.Widget:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        title = Gtk.Label(label="MoltenArch", xalign=0)
+        title.add_css_class("title-1")
+        tagline_text = "Make some wonders."
+        tagline_file = BRANDING_DIR / "tagline"
+        if tagline_file.exists():
+            tagline_text = tagline_file.read_text().strip() or tagline_text
+        tagline = Gtk.Label(label=tagline_text, xalign=0)
+        tagline.add_css_class("accent-text")
+        tagline.add_css_class("title-4")
+        session = Gtk.Label(label=f"{session_name()} · Super+F1 shows every key binding", xalign=0)
+        session.add_css_class("dim-label")
+        for widget in (title, tagline, session):
+            box.append(widget)
+        return box
+
+    def build_install_group(self) -> Gtk.Widget:
+        group = Adw.PreferencesGroup(title="Live system")
+        row = Adw.ActionRow(title="Install MoltenArch", subtitle="Copy this system to a disk. The disk you choose is erased.")
+        button = Gtk.Button(label="Install", valign=Gtk.Align.CENTER)
+        button.add_css_class("suggested-action")
+        button.connect("clicked", lambda _b: launch(["moltenarch-install-launcher"]))
+        row.add_suffix(button)
+        row.set_activatable_widget(button)
+        group.add(row)
+        return group
+
+    def build_theme_group(self) -> Gtk.Widget:
+        group = Adw.PreferencesGroup(title="Theme", description="One dark base, ten pastel accents. Changes apply immediately.")
+        flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=5, min_children_per_line=2,
+                           column_spacing=8, row_spacing=8, homogeneous=True)
+        for name in list_themes():
+            values = read_theme(name)
+            button = Gtk.ToggleButton()
+            button.add_css_class("theme-button")
+            content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=8, margin_bottom=8)
+            swatch = Gtk.Box(width_request=36, height_request=36, halign=Gtk.Align.CENTER)
+            swatch.add_css_class("swatch")
+            css = Gtk.CssProvider()
+            css.load_from_string(f".swatch-{name} {{ background: {values.get('ACCENT', '#f5b8c8')}; }}")
+            Gtk.StyleContext.add_provider_for_display(self.get_display(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            swatch.add_css_class(f"swatch-{name}")
+            label = Gtk.Label(label=values.get("DISPLAY_NAME", name.title()))
+            content.append(swatch)
+            content.append(label)
+            button.set_child(content)
+            button.set_active(name == self.current)
+            button.connect("toggled", self.on_theme_toggled, name)
+            self.theme_buttons[name] = button
+            flow.append(button)
+        group.add(flow)
+        return group
+
+    def build_tools_group(self) -> Gtk.Widget:
+        group = Adw.PreferencesGroup(title="Everyday tools")
+        rows = [
+            ("Key bindings", "Searchable list of every shortcut", ["moltenarch-keys"]),
+            ("Wi-Fi", "Pick a network and connect", ["moltenarch-network"]),
+            ("Sound", "Volume, devices and per-application levels", ["pavucontrol"]),
+            ("Look and feel", "GTK theme, icons, cursor and fonts", ["lxappearance"]),
+            ("Terminal", "kitty, the default terminal", ["kitty"]),
+        ]
+        for title, subtitle, command in rows:
+            row = Adw.ActionRow(title=title, subtitle=subtitle, activatable=True)
+            row.add_suffix(Gtk.Image.new_from_icon_name("go-next-symbolic"))
+            row.connect("activated", lambda _r, cmd=command: launch(cmd))
+            group.add(row)
+        return group
+
+    def build_startup_group(self) -> Gtk.Widget:
+        group = Adw.PreferencesGroup()
+        row = Adw.SwitchRow(title="Show this window at login", subtitle="Turn it off once you know your way around")
+        row.set_active(not DISABLED_FLAG.exists())
+        row.connect("notify::active", self.on_startup_toggled)
+        group.add(row)
+        return group
+
+    # Behaviour --------------------------------------------------------------
+
+    def on_theme_toggled(self, button: Gtk.ToggleButton, name: str) -> None:
+        if not button.get_active():
+            # Keep exactly one theme selected.
+            if name == self.current:
+                button.set_active(True)
+            return
+        if name == self.current:
+            return
+        previous, self.current = self.current, name
+        if previous in self.theme_buttons:
+            self.theme_buttons[previous].set_active(False)
+        launch(["moltenarch-theme", "apply", name])
+        self.apply_accent(name)
+
+    def on_startup_toggled(self, row: Adw.SwitchRow, _param: object) -> None:
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        if row.get_active():
+            DISABLED_FLAG.unlink(missing_ok=True)
+        else:
+            DISABLED_FLAG.touch()
+
+    def apply_accent(self, name: str) -> None:
+        """Recolour libadwaita's accent from the theme's pastel accent."""
+        values = read_theme(name)
+        accent = values.get("ACCENT", "#f5b8c8")
+        if not hasattr(self, "accent_css"):
+            self.accent_css = Gtk.CssProvider()
+            Gtk.StyleContext.add_provider_for_display(self.get_display(), self.accent_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+        self.accent_css.load_from_string(f"""
+            :root {{ --accent-bg-color: {accent}; --accent-fg-color: #0e0e10; --accent-color: {accent}; }}
+            .accent-text {{ color: {accent}; }}
+            .swatch {{ border-radius: 18px; }}
+            .theme-button {{ padding: 4px; }}
+            .theme-button:checked {{ border: 2px solid {accent}; }}
+        """)
+
+
+class WelcomeApp(Adw.Application):
+    def __init__(self) -> None:
+        super().__init__(application_id="io.moltenarch.Welcome", flags=Gio.ApplicationFlags.FLAGS_NONE)
+
+    def do_activate(self) -> None:
+        window = self.props.active_window or WelcomeWindow(self)
+        window.present()
+
+
+def main() -> int:
+    if "--autostart" in sys.argv and DISABLED_FLAG.exists():
+        return 0
+    Adw.init()
+    style = Adw.StyleManager.get_default()
+    style.set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+    app = WelcomeApp()
+    return app.run([argument for argument in sys.argv if argument != "--autostart"])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

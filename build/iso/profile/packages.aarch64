@@ -69,6 +69,7 @@ moltenarch-i3wm
 moltenarch-installer
 moltenarch-sddm-theme
 moltenarch-sway
+moltenarch-welcome
 
 # Display server, login manager, audio, desktop applications
 sddm
