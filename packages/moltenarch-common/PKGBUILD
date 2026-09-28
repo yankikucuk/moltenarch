@@ -13,6 +13,7 @@ url="https://github.com/yankikucuk/moltenarch"
 license=('GPL-3.0-or-later')
 depends=(
 	'bash' 'rofi' 'fuzzel' 'dunst' 'kitty' 'alacritty' 'libnotify' 'jq'
+	'python-pillow' 'swappy'
 	'pamixer' 'brightnessctl' 'networkmanager' 'playerctl'
 	'xdg-user-dirs' 'xdg-utils'
 	'ttf-roboto-mono-nerd' 'ttf-nerd-fonts-symbols' 'noto-fonts' 'noto-fonts-emoji'
@@ -48,6 +49,10 @@ package() {
 	find "$share" -type d -exec chmod 755 {} +
 	find "$share" -type f -exec chmod 644 {} +
 	find "$share/hooks" -type f -name "*.sh" -exec chmod 755 {} +
+
+	# Firefox: dark chrome, Roboto Mono and legacy stylesheets through an
+	# enterprise policy; the theme hook drops userChrome.css into profiles.
+	install -Dm644 "$srcdir/firefox/policies.json" "$pkgdir/usr/lib/firefox/distribution/policies.json"
 
 	# System-wide font preference (Roboto Mono everywhere).
 	install -Dm644 "$srcdir/fontconfig/60-moltenarch-fonts.conf" "$pkgdir/etc/fonts/conf.d/60-moltenarch-fonts.conf"

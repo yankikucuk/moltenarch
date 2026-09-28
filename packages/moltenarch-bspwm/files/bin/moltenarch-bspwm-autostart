@@ -6,6 +6,12 @@ if [[ ! -f "$CONFIG_HOME/bspwm/theme.conf" ]]; then
 	moltenarch-theme apply "$(moltenarch-theme current)"
 fi
 xrdb -merge "$CONFIG_HOME/moltenarch/Xresources" 2>/dev/null
+if [[ -f "$CONFIG_HOME/moltenarch/display.conf" ]]; then
+	# shellcheck source=/dev/null
+	source "$CONFIG_HOME/moltenarch/display.conf"
+	[[ -n "${SCALE:-}" ]] && printf 'Xft.dpi: %d\n' "$(awk -v f="$SCALE" 'BEGIN {printf "%d", 96 * f}')" | xrdb -merge
+fi
+moltenarch-clipboard watch
 xsetroot -cursor_name left_ptr
 wallpaper="$(grep '^WALLPAPER=' "/usr/share/moltenarch/themes/$(moltenarch-theme current)/theme.conf" | cut -d= -f2-)"
 [[ -f "$wallpaper" ]] && hsetroot -cover "$wallpaper"

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Pick a colour from the screen, copy its hex value to the clipboard and
+# show it: hyprpicker on Wayland, xcolor on X11. Bound to Super+Shift+P.
+set -euo pipefail
+if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+	colour="$(hyprpicker --format=hex --no-fancy 2>/dev/null || true)"
+	[[ -n "$colour" ]] && printf '%s' "$colour" | wl-copy
+else
+	colour="$(xcolor --format hex 2>/dev/null || true)"
+	[[ -n "$colour" ]] && printf '%s' "$colour" | xclip -selection clipboard
+fi
+[[ -n "$colour" ]] || exit 0
+notify-send -a MoltenArch -i color-select "Colour copied" "$colour"

@@ -21,6 +21,10 @@ Command key. **Super+F1** shows this list inside the session, searchable.
 | Super+T / Super+Shift+T | Theme menu / next theme |
 | Super+Shift+I | Installer (live system) |
 | Print / Shift+Print / Super+Print | Screenshot of screen / area / window |
+| Ctrl+Print | Area screenshot with annotation (arrows, text, blur) |
+| Super+Ctrl+Print | Start / stop screen recording |
+| Super+Shift+P | Pick a colour from the screen |
+| Super+Shift+V | Clipboard history |
 
 ## Windows and workspaces
 

@@ -42,6 +42,16 @@ shift + Print
 	moltenarch-screenshot area
 super + Print
 	moltenarch-screenshot window
+ctrl + Print
+	moltenarch-annotate
+
+# Screen recording toggle, colour picker, clipboard history
+super + ctrl + Print
+	moltenarch-screenrecord toggle
+super + shift + p
+	moltenarch-colorpicker
+super + shift + v
+	moltenarch-clipboard menu
 
 # Media keys
 XF86AudioRaiseVolume

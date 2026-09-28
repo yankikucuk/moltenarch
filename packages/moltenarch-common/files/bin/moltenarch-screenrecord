@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Screen recording toggle: the first call starts recording the whole
+# screen (wf-recorder on Wayland, ffmpeg x11grab on X11) into
+# ~/Videos/Recordings; the second call stops it. Bound to Super+Ctrl+Print.
+# Usage: moltenarch-screenrecord [toggle|start|stop|status]
+set -euo pipefail
+directory="${XDG_VIDEOS_DIR:-$HOME/Videos}/Recordings"
+state_dir="${XDG_RUNTIME_DIR:-/tmp}/moltenarch"
+pid_file="$state_dir/screenrecord.pid"
+file_marker="$state_dir/screenrecord.file"
+mkdir -p "$directory" "$state_dir"
+
+recording() { [[ -f "$pid_file" ]] && kill -0 "$(cat "$pid_file")" 2>/dev/null; }
+
+start() {
+	local file
+	file="$directory/$(date '+%Y-%m-%d_%H-%M-%S').mp4"
+	if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+		wf-recorder --file "$file" --codec libx264 --pixel-format yuv420p >/dev/null 2>&1 &
+	else
+		local size
+		size="$(xdpyinfo | awk '/dimensions/ {print $2}')"
+		ffmpeg -loglevel error -f x11grab -framerate 30 -video_size "$size" -i "${DISPLAY}" \
+			-c:v libx264 -preset veryfast -pix_fmt yuv420p "$file" >/dev/null 2>&1 &
+	fi
+	echo $! >"$pid_file"
+	echo "$file" >"$file_marker"
+	notify-send -a MoltenArch -i media-record "Recording started" "Super+Ctrl+Print stops it"
+}
+
+stop() {
+	local pid file
+	pid="$(cat "$pid_file")"; file="$(cat "$file_marker" 2>/dev/null || echo "")"
+	kill -INT "$pid" 2>/dev/null || true
+	for _ in $(seq 1 50); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+	rm -f "$pid_file" "$file_marker"
+	notify-send -a MoltenArch -i media-record "Recording saved" "$(basename "$file")"
+}
+
+case "${1:-toggle}" in
+	start) recording || start ;;
+	stop) recording && stop ;;
+	status) recording && echo "recording $(cat "$file_marker")" || echo "idle" ;;
+	toggle) if recording; then stop; else start; fi ;;
+	*) echo "usage: moltenarch-screenrecord [toggle|start|stop|status]" >&2; exit 1 ;;
+esac

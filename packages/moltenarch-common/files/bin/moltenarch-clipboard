@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Clipboard history: `watch` keeps a history (started by the session
+# autostart), `menu` picks an entry to copy back (Super+Shift+V).
+# Wayland uses cliphist with wl-paste; X11 uses clipmenu (clipmenud).
+set -euo pipefail
+case "${1:-menu}" in
+	watch)
+		if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+			pgrep -f "wl-paste --watch cliphist" >/dev/null || wl-paste --watch cliphist store &
+		else
+			pgrep -x clipmenud >/dev/null || clipmenud &
+		fi
+		;;
+	menu)
+		if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+			cliphist list | moltenarch-menu --prompt "Clipboard" | cliphist decode | wl-copy
+		else
+			# clipmenu's own launcher honours CM_LAUNCHER; rofi in dmenu mode.
+			CM_LAUNCHER=rofi clipmenu -i -p "Clipboard" -theme "${XDG_CONFIG_HOME:-$HOME/.config}/rofi/menu.rasi"
+		fi
+		;;
+	clear)
+		if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then cliphist wipe; else clipdel -d ".*" >/dev/null 2>&1 || true; fi
+		;;
+	*) echo "usage: moltenarch-clipboard [watch|menu|clear]" >&2; exit 1 ;;
+esac

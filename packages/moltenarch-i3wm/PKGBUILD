@@ -17,6 +17,7 @@ depends=(
 	'xorg-server' 'xorg-xinit' 'xorg-xrdb' 'xorg-xsetroot' 'xorg-xrandr' 'xorg-xprop'
 	'xf86-input-libinput' 'xsettingsd'
 	'maim' 'xclip' 'xdotool'
+	'ffmpeg' 'xcolor' 'clipmenu' 'autorandr'
 	'polkit-gnome' 'xfce4-power-manager' 'network-manager-applet'
 )
 options=('!strip' 'emptydirs')

@@ -13,6 +13,15 @@ fi
 start_once() {
 	pgrep -x "$1" >/dev/null || "$@" &
 }
+# HiDPI scale chosen with `moltenarch-display scale`; kanshi applies
+# per-monitor profiles from ~/.config/kanshi/config when the user wrote some.
+if [[ -f "$CONFIG_HOME/moltenarch/display.conf" ]]; then
+	# shellcheck source=/dev/null
+	source "$CONFIG_HOME/moltenarch/display.conf"
+	[[ -n "${SCALE:-}" ]] && swaymsg "output * scale $SCALE" >/dev/null
+fi
+[[ -f "$CONFIG_HOME/kanshi/config" ]] && start_once kanshi
+moltenarch-clipboard watch
 start_once waybar
 start_once dunst
 start_once moltenarch-battery-watch

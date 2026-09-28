@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Take an area screenshot and open it in swappy for arrows, text and
+# blur, then save to ~/Pictures/Screenshots and the clipboard.
+# Bound to Ctrl+Print. Works on Wayland (grim + slurp) and X11 (maim).
+set -euo pipefail
+directory="${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots"
+mkdir -p "$directory"
+file="$directory/$(date '+%Y-%m-%d_%H-%M-%S')-annotated.png"
+capture="$(mktemp --suffix=.png)"
+trap 'rm -f "$capture"' EXIT
+if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+	grim -g "$(slurp)" "$capture"
+else
+	maim --select --hidecursor "$capture"
+fi
+swappy -f "$capture" -o "$file"
+[[ -f "$file" ]] || exit 0
+if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then wl-copy < "$file"; else xclip -selection clipboard -t image/png -i "$file"; fi
+notify-send -a MoltenArch -i "$file" "Screenshot saved" "$(basename "$file")"

@@ -15,6 +15,7 @@ depends=(
 	'moltenarch-common'
 	'sway' 'swaybg' 'swaylock' 'swayidle' 'waybar' 'xorg-xwayland'
 	'grim' 'slurp' 'wl-clipboard' 'fuzzel'
+	'wf-recorder' 'hyprpicker' 'cliphist' 'kanshi'
 	'xdg-desktop-portal-wlr' 'xdg-desktop-portal-gtk'
 	'polkit-gnome' 'network-manager-applet'
 )

@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Screens and scaling from one command, for X11 (xrandr) and Sway (swaymsg).
+#
+#   moltenarch-display list            connected outputs
+#   moltenarch-display scale <factor>  HiDPI scale: 1, 1.5, 2 ... (session-wide)
+#   moltenarch-display extend          second screen to the right of the first
+#   moltenarch-display mirror          second screen mirrors the first
+#   moltenarch-display single          only the first screen
+#
+# The scale is remembered in ~/.config/moltenarch/display.conf and applied
+# by the session autostart (Xft.dpi, GDK_SCALE, sway output scale). On
+# Sway, kanshi profiles in ~/.config/kanshi/config take precedence when
+# present.
+set -euo pipefail
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+CONF="$CONFIG_HOME/moltenarch/display.conf"
+
+on_wayland() { [[ -n "${WAYLAND_DISPLAY:-}" ]]; }
+
+outputs() {
+	if on_wayland; then
+		swaymsg -t get_outputs | jq -r '.[] | select(.active) | .name'
+	else
+		xrandr --query | awk '/ connected/ {print $1}'
+	fi
+}
+
+case "${1:-list}" in
+	list)
+		if on_wayland; then swaymsg -t get_outputs | jq -r '.[] | "\(.name)  \(.current_mode.width)x\(.current_mode.height)  scale \(.scale)  \(.make) \(.model)"'; else xrandr --query | grep ' connected'; fi
+		;;
+	scale)
+		factor="${2:?usage: moltenarch-display scale <factor>}"
+		mkdir -p "$(dirname "$CONF")"
+		printf 'SCALE=%s\n' "$factor" >"$CONF"
+		if on_wayland; then
+			swaymsg "output * scale $factor" >/dev/null
+		else
+			dpi="$(awk -v f="$factor" 'BEGIN {printf "%d", 96 * f}')"
+			printf 'Xft.dpi: %s\n' "$dpi" | xrdb -merge
+			notify-send -a MoltenArch -i video-display "Scale $factor" "Log out and back in for every application to pick it up."
+		fi
+		;;
+	extend|mirror|single)
+		mapfile -t screens < <(outputs)
+		[[ ${#screens[@]} -ge 1 ]] || exit 1
+		first="${screens[0]}"; second="${screens[1]:-}"
+		if on_wayland; then
+			case "$1" in
+				extend) [[ -n "$second" ]] && swaymsg "output $second enable position $(swaymsg -t get_outputs | jq ".[] | select(.name==\"$first\") | .current_mode.width") 0" >/dev/null ;;
+				mirror) echo "sway has no mirroring without wl-mirror; use extend" >&2; exit 1 ;;
+				single) [[ -n "$second" ]] && swaymsg "output $second disable" >/dev/null ;;
+			esac
+		else
+			case "$1" in
+				extend) [[ -n "$second" ]] && xrandr --output "$second" --auto --right-of "$first" ;;
+				mirror) [[ -n "$second" ]] && xrandr --output "$second" --auto --same-as "$first" ;;
+				single) [[ -n "$second" ]] && xrandr --output "$second" --off ;;
+			esac
+			"$CONFIG_HOME/polybar/launch.sh" >/dev/null 2>&1 || true
+		fi
+		;;
+	*) sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac
