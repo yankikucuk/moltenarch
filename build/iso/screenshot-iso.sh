@@ -18,9 +18,11 @@ source "$ISO_DIR/../vm/vm.conf.sh"
 
 ISO_FILE=""
 WAIT_SECONDS=90
+INTERVAL=30
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--wait) WAIT_SECONDS="$2"; shift 2 ;;
+		--interval) INTERVAL="$2"; shift 2 ;;
 		-h|--help) sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
 		*) ISO_FILE="$1"; shift ;;
 	esac
@@ -63,15 +65,15 @@ monitor() {
 	printf '%s\n' "$1" | nc -U "$MONITOR_SOCKET" >/dev/null
 }
 
-log "booting $(basename "$ISO_FILE") headless; screenshots every 30 s for $WAIT_SECONDS s"
+log "booting $(basename "$ISO_FILE") headless; screenshots every $INTERVAL s for $WAIT_SECONDS s"
 "$QEMU_BIN" "${qemu_args[@]}" &
 qemu_pid=$!
 trap 'kill "$qemu_pid" 2>/dev/null || true' EXIT
 
 elapsed=0
 while [ "$elapsed" -lt "$WAIT_SECONDS" ]; do
-	sleep 30
-	elapsed=$(( elapsed + 30 ))
+	sleep "$INTERVAL"
+	elapsed=$(( elapsed + INTERVAL ))
 	[ -S "$MONITOR_SOCKET" ] || continue
 	monitor "screendump $SHOT_DIR/${elapsed}.png -f png"
 	log "screenshot at ${elapsed}s"

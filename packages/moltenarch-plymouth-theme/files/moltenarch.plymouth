@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=MoltenArch
+Description=MoltenArch boot splash: dark base, pastel accent
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/moltenarch
+ScriptFile=/usr/share/plymouth/themes/moltenarch/moltenarch.script

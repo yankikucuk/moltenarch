@@ -18,6 +18,7 @@ ALL_kver='$kernel_version'
 archiso_config='/etc/mkinitcpio.conf.d/archiso.conf'
 archiso_image='/boot/initramfs-linux.img'
 PRESET
+plymouth-set-default-theme moltenarch
 mkinitcpio -p linux-aarch64
 # The package's default preset may already have produced a fallback image;
 # mkarchiso would copy every initramfs-*.img into the ISO.

@@ -1,0 +1,38 @@
+# Maintainer: Yankı Küçük <kendinikertenkelebek@me.com>
+#
+# MoltenArch boot splash for Plymouth (script plugin): black background, the
+# wordmark and tagline, a thin progress bar in the pastel accent, and a
+# password prompt for encrypted disks. The wordmark is rendered from
+# artwork/logo/wordmark.svg at build time.
+
+pkgname=moltenarch-plymouth-theme
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="MoltenArch boot splash theme for Plymouth"
+arch=('any')
+url="https://github.com/yankikucuk/moltenarch"
+license=('GPL-3.0-or-later')
+depends=('plymouth')
+makedepends=('librsvg' 'ttf-jetbrains-mono-nerd')
+options=('!strip')
+install="$pkgname.install"
+
+_artwork_dir="$(cd "${startdir:-.}/../../artwork/logo" 2>/dev/null && pwd)"
+
+prepare() {
+	[[ -d "$_artwork_dir" ]] || { echo "artwork/logo not found next to the packages tree" >&2; return 1; }
+	cp -af ../files/. "$srcdir"
+	cp "$_artwork_dir/wordmark.svg" "$srcdir/"
+}
+
+build() {
+	rsvg-convert --width 720 --height 160 --format png --output "$srcdir/wordmark.png" "$srcdir/wordmark.svg"
+	rsvg-convert --format png --output "$srcdir/bar-track.svg.png" "$srcdir/bar-track.svg"
+	rsvg-convert --format png --output "$srcdir/bar-fill.svg.png" "$srcdir/bar-fill.svg"
+}
+
+package() {
+	local theme="$pkgdir/usr/share/plymouth/themes/moltenarch"
+	install -d "$theme"
+	install -m644 "$srcdir/moltenarch.plymouth" "$srcdir/moltenarch.script" "$srcdir/wordmark.png" "$srcdir/bar-track.svg.png" "$srcdir/bar-fill.svg.png" "$theme/"
+}

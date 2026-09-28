@@ -13,6 +13,7 @@ cd ../iso
 ./build-iso-in-vm.sh        # sync repo into the VM, build, fetch the ISO to out/
 ./test-iso.sh               # automated boot test over the serial console
 ./screenshot-iso.sh         # headless boot with screenshots of the desktop
+./screenshot-iso.sh --interval 2 --wait 40   # early screenshots (boot splash)
 ./screenshot-themes.sh      # apply every theme in the live session, screenshot each
 ./test-install.sh           # drive the installer onto a blank disk, boot the result
 ./console-iso.sh -- <cmd>   # run one command as root inside the booted ISO

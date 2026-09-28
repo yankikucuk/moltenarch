@@ -53,7 +53,9 @@ func KernelOptions(filesystem Filesystem, encrypt bool, rootIdentifier, luksUUID
 	if filesystem == Btrfs {
 		options = append(options, "rootflags=subvol=@")
 	}
-	options = append(options, "rw", "quiet")
+	// Boards and virtual machines often expose a serial console through the
+	// device tree; without the ignore flag Plymouth would switch to text mode.
+	options = append(options, "rw", "quiet", "splash", "plymouth.ignore-serial-consoles")
 	return strings.Join(options, " ")
 }
 
@@ -85,7 +87,9 @@ const LoaderConf = "default moltenarch.conf\ntimeout 3\nconsole-mode max\neditor
 // MkinitcpioHooks returns the HOOKS line for the installed system. The
 // encrypt hook is added before filesystems when the root is LUKS.
 func MkinitcpioHooks(encrypt bool) string {
-	hooks := []string{"base", "udev", "autodetect", "modconf", "kms", "keyboard", "keymap", "consolefont", "block"}
+	// plymouth sits right after udev so the splash covers the whole boot,
+	// including the passphrase prompt of the encrypt hook.
+	hooks := []string{"base", "udev", "plymouth", "autodetect", "modconf", "kms", "keyboard", "keymap", "consolefont", "block"}
 	if encrypt {
 		hooks = append(hooks, "encrypt")
 	}

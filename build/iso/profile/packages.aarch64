@@ -70,6 +70,8 @@ moltenarch-installer
 moltenarch-sddm-theme
 moltenarch-sway
 moltenarch-welcome
+plymouth
+moltenarch-plymouth-theme
 
 # Display server, login manager, audio, desktop applications
 sddm

@@ -30,7 +30,7 @@ func TestKernelOptions(t *testing.T) {
 		encrypt    bool
 		want       []string
 	}{
-		{"plain ext4", Ext4, false, []string{"root=UUID=root-uuid", "rw"}},
+		{"plain ext4", Ext4, false, []string{"root=UUID=root-uuid", "rw", "splash", "plymouth.ignore-serial-consoles"}},
 		{"btrfs", Btrfs, false, []string{"rootflags=subvol=@"}},
 		{"encrypted", Ext4, true, []string{"cryptdevice=UUID=luks-uuid:cryptroot", "root=/dev/mapper/cryptroot"}},
 	}
