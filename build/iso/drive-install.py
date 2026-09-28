@@ -2,8 +2,8 @@
 """Drive moltenarch-install through every screen over the serial console.
 
 Used by test-install.sh. Usage: drive-install.py <transcript> <serial socket>
-Choices: defaults everywhere, timezone Europe/Istanbul, disk /dev/vda, ext4,
-no encryption, hostname "wonder", user "yanki". Prints PASS/FAIL lines and
+Choices: defaults everywhere, timezone Europe/Istanbul, disk /dev/vda erased,
+ext4, no encryption, Wi-Fi skipped, hostname "wonder", user "yanki". Prints PASS/FAIL lines and
 exits non-zero on the first failure.
 """
 
@@ -50,9 +50,13 @@ def main() -> int:
     console.send(ENTER)
     step(r"Target disk", "disk screen", 30)
     console.send(ENTER)
+    step(r"Disk layout", "layout screen", 30)
+    console.send(ENTER)
     step(r"Root filesystem", "filesystem screen", 30)
     console.send(ENTER)
     step(r"Disk encryption", "encryption screen", 30)
+    console.send(ENTER)
+    step(r"Wi-Fi \(optional\)", "wifi screen", 60)
     console.send(ENTER)
     step(r"Your account", "account screen", 30)
     for text in ("wonder", "yanki", "secret1", "secret1"):

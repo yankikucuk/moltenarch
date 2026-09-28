@@ -68,6 +68,7 @@ func (i *Installer) Run() error {
 	}
 
 	steps := []step{
+		{"Joining Wi-Fi", 0.02, i.wifi},
 		{"Partitioning", 0.05, i.partition},
 		{"Encrypting", 0.05, i.encrypt},
 		{"Formatting", 0.05, i.format},
@@ -103,14 +104,25 @@ func (i *Installer) detail(step, message string, percent float64) {
 }
 
 func (i *Installer) espDevice() string {
+	if i.Plan.DiskMode == UsePartitions {
+		return i.Plan.ESPPartition.Path
+	}
 	return system.PartitionPath(i.Plan.Disk.Path, espPartition)
 }
 
 func (i *Installer) rootPartitionDevice() string {
+	if i.Plan.DiskMode == UsePartitions {
+		return i.Plan.RootPartition.Path
+	}
 	return system.PartitionPath(i.Plan.Disk.Path, rootPartition)
 }
 
 func (i *Installer) partition() error {
+	if i.Plan.DiskMode == UsePartitions {
+		// Existing layout: nothing to partition, only settle device nodes.
+		_, err := i.Runner.Run("udevadm", "settle")
+		return err
+	}
 	disk := i.Plan.Disk.Path
 	if _, err := i.Runner.Run("sgdisk", "--zap-all", disk); err != nil {
 		return err
@@ -126,6 +138,13 @@ func (i *Installer) partition() error {
 	}
 	_, err := i.Runner.Run("udevadm", "settle")
 	return err
+}
+
+func (i *Installer) wifi() error {
+	if i.Plan.WifiNetwork.SSID == "" {
+		return nil
+	}
+	return system.ConnectWifi(i.Runner, i.Plan.WifiNetwork, i.Plan.WifiPassword)
 }
 
 func (i *Installer) encrypt() error {
@@ -145,8 +164,12 @@ func (i *Installer) encrypt() error {
 }
 
 func (i *Installer) format() error {
-	if _, err := i.Runner.Run("mkfs.fat", "-F", "32", "-n", "ESP", i.espDevice()); err != nil {
-		return err
+	// A reused EFI system partition keeps its contents (other boot entries);
+	// a fresh one is formatted.
+	if i.Plan.DiskMode != UsePartitions {
+		if _, err := i.Runner.Run("mkfs.fat", "-F", "32", "-n", "ESP", i.espDevice()); err != nil {
+			return err
+		}
 	}
 	switch i.Plan.Filesystem {
 	case Btrfs:
@@ -315,7 +338,7 @@ func (i *Installer) configure() error {
 	if err := i.chroot("pacman-key", "--init"); err != nil {
 		return err
 	}
-	if err := i.chroot("pacman-key", "--populate", "archlinuxarm"); err != nil {
+	if err := i.chroot("pacman-key", "--populate", "archlinuxarm", "moltenarch"); err != nil {
 		return err
 	}
 	// Bring the first user's home to the MoltenArch defaults with the

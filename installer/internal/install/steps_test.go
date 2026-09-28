@@ -65,3 +65,51 @@ func TestInstallerDryRun(t *testing.T) {
 		t.Errorf("hostname = %q", written["/etc/hostname"])
 	}
 }
+
+// TestInstallerReusesPartitions checks that the partition-reuse mode leaves
+// the disk layout and the EFI system partition alone.
+func TestInstallerReusesPartitions(t *testing.T) {
+	target := t.TempDir()
+	runner := &system.DryRunner{Outputs: map[string]string{"blkid": "0000-UUID\n", "ls": "7.2.8-1-aarch64-ARCH\n"}}
+	installer := &Installer{
+		Plan: Plan{
+			Disk:          system.Disk{Path: "/dev/sda", SizeBytes: 256 << 30},
+			DiskMode:      UsePartitions,
+			RootPartition: system.Partition{Path: "/dev/sda5", SizeBytes: 64 << 30, Filesystem: "ext4"},
+			ESPPartition:  system.Partition{Path: "/dev/sda1", SizeBytes: 512 << 20, Filesystem: "vfat", TypeName: "EFI System"},
+			Filesystem:    Ext4,
+			WifiNetwork:   system.WifiNetwork{SSID: "Home", Security: "WPA2"},
+			WifiPassword:  "wifi-secret",
+			Hostname:      "wonder", Username: "yanki", UserPassword: "secret", Locale: "en_US.UTF-8", Keymap: "us", Timezone: "UTC",
+		},
+		Runner: runner, Target: target,
+		WriteFile: func(string, []byte, os.FileMode) error { return nil },
+	}
+	if err := installer.Run(); err != nil {
+		t.Fatalf("dry run failed: %v", err)
+	}
+	commands := strings.Join(runner.Commands, "\n")
+	for _, forbidden := range []string{"sgdisk", "mkfs.fat"} {
+		if strings.Contains(commands, forbidden) {
+			t.Errorf("partition reuse must not run %s:\n%s", forbidden, commands)
+		}
+	}
+	for _, want := range []string{"nmcli device wifi connect Home password wifi-secret", "mkfs.ext4 -F -L MoltenArch /dev/sda5", "mount /dev/sda1 " + filepath.Join(target, "boot")} {
+		if !strings.Contains(commands, want) {
+			t.Errorf("command sequence lacks %q\n%s", want, commands)
+		}
+	}
+}
+
+func TestPlanValidateUsePartitions(t *testing.T) {
+	plan := Plan{
+		Disk: system.Disk{Path: "/dev/sda", SizeBytes: 64 << 30}, DiskMode: UsePartitions, Filesystem: Ext4,
+		RootPartition: system.Partition{Path: "/dev/sda2", SizeBytes: 32 << 30},
+		ESPPartition:  system.Partition{Path: "/dev/sda2", Filesystem: "ext4"},
+		Hostname:      "h", Username: "u", UserPassword: "pass", Locale: "en_US.UTF-8", Keymap: "us", Timezone: "UTC",
+	}
+	err := plan.Validate()
+	if err == nil || !strings.Contains(err.Error(), "must differ") || !strings.Contains(err.Error(), "not FAT") {
+		t.Errorf("expected partition problems, got %v", err)
+	}
+}

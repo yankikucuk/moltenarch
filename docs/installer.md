@@ -11,9 +11,13 @@ image mounted at `/run/archiso/airootfs`. Installing means copying that
 system to disk and turning it from a live system into an installed one, so
 no network is needed:
 
-1. **Disk.** The chosen disk gets a fresh GPT: a 512 MiB EFI system partition
-   and one root partition (ext4, or btrfs with `@` and `@home` subvolumes).
+1. **Disk.** Either the chosen disk gets a fresh GPT (a 512 MiB EFI system
+   partition and one root partition), or an existing partition is formatted
+   as root and an existing EFI system partition is kept, so other systems on
+   the disk survive. Root is ext4, or btrfs with `@` and `@home` subvolumes.
    Optional LUKS2 encryption of the root partition.
+0. **Wi-Fi (optional).** A network can be joined through NetworkManager
+   before the copy; the saved connection travels to the installed system.
 2. **Copy.** The live root is copied with `rsync` to the target, excluding
    live-only paths (`/run/archiso`, the live user, the autologin drop-ins,
    `pacman-init`, the live `motd`, SSH host keys).
@@ -31,8 +35,9 @@ system and copied into the installed system.
 ## User interface
 
 A single full-screen bubbletea program that walks through steps:
-welcome, language and keyboard, timezone, disk and filesystem, encryption,
-user and hostname, summary, progress, done. Every step can go back. The
+welcome, language and keyboard, timezone, disk, disk layout (erase or reuse
+partitions, with root and EFI partition pickers), filesystem, encryption,
+Wi-Fi, user and hostname, summary, progress, done. Every step can go back. The
 summary lists exactly what will be erased before anything is written.
 
 ## Code layout

@@ -8,11 +8,39 @@ import (
 
 // Disk is a whole block device that can hold an installation.
 type Disk struct {
-	Path      string // /dev/sda, /dev/nvme0n1, /dev/vda
-	SizeBytes int64
-	Model     string
-	Transport string // sata, nvme, usb, virtio, ...
-	Removable bool
+	Path       string // /dev/sda, /dev/nvme0n1, /dev/vda
+	SizeBytes  int64
+	Model      string
+	Transport  string // sata, nvme, usb, virtio, ...
+	Removable  bool
+	Partitions []Partition
+}
+
+// Partition is an existing partition on a disk.
+type Partition struct {
+	Path       string // /dev/vda2
+	SizeBytes  int64
+	Filesystem string // ext4, vfat, ... or "" when unformatted
+	TypeName   string // GPT partition type name, e.g. "EFI System"
+}
+
+// IsEFISystem reports whether the partition can serve as the EFI system
+// partition: typed as such, or at least formatted FAT.
+func (p Partition) IsEFISystem() bool {
+	return strings.Contains(strings.ToLower(p.TypeName), "efi") || p.Filesystem == "vfat"
+}
+
+// Label is the one-line description shown in the partition pickers.
+func (p Partition) Label() string {
+	filesystem := p.Filesystem
+	if filesystem == "" {
+		filesystem = "unformatted"
+	}
+	typeName := p.TypeName
+	if typeName == "" {
+		typeName = "unknown type"
+	}
+	return fmt.Sprintf("%s  %s  %s (%s)", p.Path, HumanSize(p.SizeBytes), filesystem, typeName)
 }
 
 // Size returns a human-readable size such as "64.0 GiB".
@@ -62,6 +90,8 @@ type lsblkDevice struct {
 	Transport   *string       `json:"tran"`
 	Removable   bool          `json:"rm"`
 	ReadOnly    bool          `json:"ro"`
+	Filesystem  *string       `json:"fstype"`
+	PartType    *string       `json:"parttypename"`
 	Mountpoints []*string     `json:"mountpoints"`
 	Children    []lsblkDevice `json:"children"`
 }
@@ -69,7 +99,7 @@ type lsblkDevice struct {
 // ListDisks returns the disks an installation may target: whole devices
 // that are not read-only and do not hold the running live system.
 func ListDisks(runner Runner) ([]Disk, error) {
-	output, err := runner.Run("lsblk", "--json", "--bytes", "--output", "PATH,SIZE,TYPE,MODEL,TRAN,RM,RO,MOUNTPOINTS")
+	output, err := runner.Run("lsblk", "--json", "--bytes", "--output", "PATH,SIZE,TYPE,MODEL,TRAN,RM,RO,FSTYPE,PARTTYPENAME,MOUNTPOINTS")
 	if err != nil {
 		return nil, err
 	}
@@ -96,6 +126,19 @@ func ParseDisks(lsblkJSON string) ([]Disk, error) {
 		}
 		if device.Transport != nil {
 			disk.Transport = *device.Transport
+		}
+		for _, child := range device.Children {
+			if child.Type != "part" {
+				continue
+			}
+			partition := Partition{Path: child.Path, SizeBytes: child.Size}
+			if child.Filesystem != nil {
+				partition.Filesystem = *child.Filesystem
+			}
+			if child.PartType != nil {
+				partition.TypeName = *child.PartType
+			}
+			disk.Partitions = append(disk.Partitions, partition)
 		}
 		disks = append(disks, disk)
 	}

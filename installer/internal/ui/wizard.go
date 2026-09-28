@@ -32,6 +32,8 @@ type Wizard struct {
 	width   int
 	height  int
 
+	wifiNetworks []system.WifiNetwork
+
 	// installation state
 	progress    progress.Model
 	current     install.Progress
@@ -46,6 +48,7 @@ type Wizard struct {
 func New(options Options) *Wizard {
 	w := &Wizard{options: options, progress: progress.New(progress.WithGradient("#f5b8c8", "#f9d5de"))}
 	w.plan.Filesystem = install.Ext4
+	w.plan.DiskMode = install.EraseDisk
 	w.plan.Locale = "en_US.UTF-8"
 	w.plan.Keymap = "us"
 	w.plan.Timezone = "UTC"
@@ -108,6 +111,53 @@ func (w *Wizard) buildSteps() []step {
 		}
 	}))
 
+	steps = append(steps, newChoiceStep("Disk layout", "↑↓ move · Enter select · Esc back", []choice{
+		{Label: "Erase the whole disk — fresh GPT, EFI partition and root (recommended)", Value: string(install.EraseDisk)},
+		{Label: "Use existing partitions — format one as root, keep an existing EFI partition", Value: string(install.UsePartitions)},
+	}, func(v string) { w.plan.DiskMode = install.DiskMode(v) }))
+
+	rootPick := newChoiceStep("Root partition", "this partition will be formatted · Esc back", nil, func(v string) {
+		for _, part := range w.plan.Disk.Partitions {
+			if part.Path == v {
+				w.plan.RootPartition = part
+			}
+		}
+	})
+	rootPick.choicesFunc = func() []choice {
+		var choices []choice
+		for _, part := range w.plan.Disk.Partitions {
+			choices = append(choices, choice{Label: part.Label(), Value: part.Path})
+		}
+		if len(choices) == 0 {
+			choices = append(choices, choice{Label: "no partitions on this disk (go back and erase the disk instead)", Value: ""})
+		}
+		return choices
+	}
+	rootPick.skip = func() bool { return w.plan.DiskMode != install.UsePartitions }
+	steps = append(steps, rootPick)
+
+	espPick := newChoiceStep("EFI system partition", "kept as it is, a MoltenArch boot entry is added · Esc back", nil, func(v string) {
+		for _, part := range w.plan.Disk.Partitions {
+			if part.Path == v {
+				w.plan.ESPPartition = part
+			}
+		}
+	})
+	espPick.choicesFunc = func() []choice {
+		var choices []choice
+		for _, part := range w.plan.Disk.Partitions {
+			if part.IsEFISystem() && part.Path != w.plan.RootPartition.Path {
+				choices = append(choices, choice{Label: part.Label(), Value: part.Path})
+			}
+		}
+		if len(choices) == 0 {
+			choices = append(choices, choice{Label: "no EFI system partition found (go back and erase the disk instead)", Value: ""})
+		}
+		return choices
+	}
+	espPick.skip = func() bool { return w.plan.DiskMode != install.UsePartitions }
+	steps = append(steps, espPick)
+
 	steps = append(steps, newChoiceStep("Root filesystem", "↑↓ move · Enter select · Esc back", []choice{
 		{Label: "ext4   — simple and robust (recommended)", Value: string(install.Ext4)},
 		{Label: "btrfs  — snapshots and compression, @ and @home subvolumes", Value: string(install.Btrfs)},
@@ -133,6 +183,39 @@ func (w *Wizard) buildSteps() []step {
 	passphrase.skip = func() bool { return !w.plan.Encrypt }
 	steps = append(steps, passphrase)
 
+	wifiPick := newChoiceStep("Wi-Fi (optional)", "the connection is saved into the installed system · Esc back", nil, func(v string) {
+		w.plan.WifiNetwork = system.WifiNetwork{}
+		for _, network := range w.wifiNetworks {
+			if network.SSID == v {
+				w.plan.WifiNetwork = network
+			}
+		}
+	})
+	wifiPick.choicesFunc = func() []choice {
+		choices := []choice{{Label: "Skip — Ethernet or no network for now", Value: ""}}
+		networks, err := system.ScanWifi(w.options.Runner)
+		if err == nil {
+			w.wifiNetworks = networks
+			for _, network := range networks {
+				choices = append(choices, choice{Label: network.Label(), Value: network.SSID})
+			}
+		}
+		return choices
+	}
+	steps = append(steps, wifiPick)
+
+	wifiPassword := newFormStep("Wi-Fi password", "Enter continue · Esc back",
+		[]*field{newField("Password", "", true)},
+		func(values []string) error {
+			if len(values[0]) < 8 {
+				return fmt.Errorf("Wi-Fi passwords have at least 8 characters")
+			}
+			return nil
+		},
+		func(values []string) { w.plan.WifiPassword = values[0] })
+	wifiPassword.skip = func() bool { return w.plan.WifiNetwork.SSID == "" || w.plan.WifiNetwork.Security == "" }
+	steps = append(steps, wifiPassword)
+
 	steps = append(steps, newFormStep("Your account", "Tab next field · Enter continue · Esc back",
 		[]*field{
 			newField("Hostname", "moltenarch", false),
@@ -150,6 +233,7 @@ func (w *Wizard) buildSteps() []step {
 			if trial.Disk.Path == "" {
 				trial.Disk = system.Disk{Path: "/dev/none", SizeBytes: 64 << 30}
 			}
+			trial.DiskMode = install.EraseDisk
 			return trial.Validate()
 		},
 		func(values []string) {

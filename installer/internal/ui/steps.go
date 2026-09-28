@@ -36,13 +36,16 @@ type choice struct {
 // choiceStep shows a list and stores the selected value through onSelect.
 // With filterable set, typing narrows the list (used for timezones).
 type choiceStep struct {
-	title      string
-	hint       string
-	choices    []choice
-	filterable bool
-	filter     textinput.Model
-	cursor     int
-	onSelect   func(value string)
+	title   string
+	hint    string
+	choices []choice
+	// choicesFunc, when set, rebuilds the list every time the step is shown
+	// (partitions of the chosen disk, Wi-Fi networks in range).
+	choicesFunc func() []choice
+	filterable  bool
+	filter      textinput.Model
+	cursor      int
+	onSelect    func(value string)
 	// skip returns true when the step does not apply (e.g. passphrase
 	// without encryption); the wizard then jumps over it.
 	skip func() bool
@@ -56,6 +59,10 @@ func (s *choiceStep) Title() string { return s.title }
 func (s *choiceStep) Hint() string  { return s.hint }
 
 func (s *choiceStep) Init() tea.Cmd {
+	if s.choicesFunc != nil {
+		s.choices = s.choicesFunc()
+		s.cursor = 0
+	}
 	if s.filterable {
 		s.filter = textinput.New()
 		s.filter.Placeholder = "type to filter"
