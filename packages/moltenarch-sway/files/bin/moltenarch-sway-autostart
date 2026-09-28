@@ -13,7 +13,9 @@ fi
 start_once() {
 	pgrep -x "$1" >/dev/null || "$@" &
 }
+start_once waybar
 start_once dunst
+start_once moltenarch-battery-watch
 start_once nm-applet
 pgrep -f polkit-gnome-authentication-agent-1 >/dev/null || /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
 pgrep -x swayidle >/dev/null || swayidle -w timeout 600 'moltenarch-lock' timeout 900 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' before-sleep 'moltenarch-lock' &

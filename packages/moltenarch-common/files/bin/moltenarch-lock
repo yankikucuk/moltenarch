@@ -1,10 +1,20 @@
 #!/usr/bin/env bash
-# Lock the session: swaylock on Wayland, i3lock on X11 (both in the theme's
-# colours). Shared name so the power menu and idle handlers work in both editions.
+# Lock the session: swaylock on Wayland, i3lock on X11, both showing the
+# current theme's blurred lock wallpaper. Shared name so the power menu and
+# idle handlers work in both editions.
 set -euo pipefail
+theme="/usr/share/moltenarch/themes/$(moltenarch-theme current)/theme.conf"
+lock_wallpaper="$(grep '^LOCK_WALLPAPER=' "$theme" | cut -d= -f2- || true)"
+colour="$(grep '^BG=' "$theme" | cut -d= -f2 | tr -d '#' || true)"
 if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+	if [[ -f "$lock_wallpaper" ]]; then
+		exec swaylock -f -C "${XDG_CONFIG_HOME:-$HOME/.config}/swaylock/config" --image "$lock_wallpaper" --scaling fill
+	fi
 	exec swaylock -f -C "${XDG_CONFIG_HOME:-$HOME/.config}/swaylock/config"
 fi
-theme="/usr/share/moltenarch/themes/$(moltenarch-theme current)/theme.conf"
-colour="$(grep '^BG=' "$theme" | cut -d= -f2 | tr -d '#')"
+if [[ -f "$lock_wallpaper" ]]; then
+	# i3lock centres the image; the lock wallpaper is 1920x1080 and the
+	# background colour covers the rest on other screen sizes.
+	exec i3lock --image="$lock_wallpaper" --color="${colour:-0e0e10}" --ignore-empty-password --show-failed-attempts
+fi
 exec i3lock --color="${colour:-0e0e10}" --ignore-empty-password --show-failed-attempts

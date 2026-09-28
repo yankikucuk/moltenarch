@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Cycle to the next configured X keyboard layout (setxkbmap -layout us,tr)
+# and show which one is active. With a single layout it only notifies.
+set -euo pipefail
+layouts="$(setxkbmap -query | awk '/^layout/ {print $2}')"
+IFS=',' read -r -a list <<<"$layouts"
+count=${#list[@]}
+if (( count > 1 )); then
+	current="$(xkb-switch 2>/dev/null || echo "${list[0]}")"
+	next_index=0
+	for index in "${!list[@]}"; do
+		if [[ "${list[$index]}" == "$current" ]]; then
+			next_index=$(( (index + 1) % count ))
+		fi
+	done
+	setxkbmap -layout "$layouts" -variant "" -option grp:alt_shift_toggle
+	command -v xkb-switch >/dev/null 2>&1 && xkb-switch -s "${list[$next_index]}"
+	notify-send -a MoltenArch -h string:x-dunst-stack-tag:layout -i input-keyboard "Keyboard layout" "${list[$next_index]}"
+else
+	notify-send -a MoltenArch -h string:x-dunst-stack-tag:layout -i input-keyboard "Keyboard layout" "$layouts (only one configured; add more with setxkbmap -layout us,tr)"
+fi

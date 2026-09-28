@@ -22,7 +22,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio, Gtk  # noqa: E402
+from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
 THEMES_DIR = Path("/usr/share/moltenarch/themes")
 BRANDING_DIR = Path("/usr/share/moltenarch/branding")
@@ -63,6 +63,8 @@ def session_name() -> str:
     desktop = os.environ.get("XDG_CURRENT_DESKTOP", "") or os.environ.get("DESKTOP_SESSION", "")
     if "sway" in desktop.lower():
         return "Sway edition"
+    if "bspwm" in desktop.lower():
+        return "bspwm edition"
     if "i3" in desktop.lower() or os.environ.get("I3SOCK"):
         return "i3 edition"
     return "desktop"
@@ -102,6 +104,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
             column.append(self.build_install_group())
         column.append(self.build_theme_group())
         column.append(self.build_tools_group())
+        column.append(self.build_updates_group())
         column.append(self.build_startup_group())
         self.apply_accent(self.current)
 
@@ -176,6 +179,28 @@ class WelcomeWindow(Adw.ApplicationWindow):
             row.connect("activated", lambda _r, cmd=command: launch(cmd))
             group.add(row)
         return group
+
+    def build_updates_group(self) -> Gtk.Widget:
+        group = Adw.PreferencesGroup(title="Updates")
+        self.updates_row = Adw.ActionRow(title="Checking for updates…", subtitle="pacman -Syu in a terminal installs them")
+        button = Gtk.Button(label="Update", valign=Gtk.Align.CENTER)
+        button.connect("clicked", lambda _b: launch(["kitty", "--title", "MoltenArch update", "-e", "bash", "-c", "sudo pacman -Syu; echo; read -rp 'Press Enter to close'"]))
+        self.updates_row.add_suffix(button)
+        group.add(self.updates_row)
+        GLib.Thread.new("updates", self.count_updates)
+        return group
+
+    def count_updates(self) -> None:
+        """Run checkupdates off the main thread and report the count."""
+        try:
+            result = subprocess.run(["checkupdates"], capture_output=True, text=True, timeout=120)
+            count = len([line for line in result.stdout.splitlines() if line.strip()])
+            if result.returncode == 2:
+                count = 0
+            text = "System is up to date" if count == 0 else f"{count} package updates available"
+        except (OSError, subprocess.TimeoutExpired):
+            text = "Could not check for updates (offline?)"
+        GLib.idle_add(self.updates_row.set_title, text)
 
     def build_startup_group(self) -> Gtk.Widget:
         group = Adw.PreferencesGroup()

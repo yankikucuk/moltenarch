@@ -41,7 +41,7 @@ def theme_lines(palette: dict, theme: dict) -> list[str]:
     lines += ["", "# Fonts and appearance."]
     lines += [f"{key}={value}" for key, value in palette["fonts"].items()]
     lines += [f"{key}={value}" for key, value in palette["appearance"].items()]
-    lines += ["", f"WALLPAPER={WALLPAPER_DIR}/{theme['name']}.png", ""]
+    lines += ["", f"WALLPAPER={WALLPAPER_DIR}/{theme['name']}.png", f"LOCK_WALLPAPER={WALLPAPER_DIR}/{theme['name']}-lock.png", ""]
     return lines
 
 

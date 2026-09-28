@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Battery notifications: warns at 20 % and 10 %, and once when fully charged.
+# Started by the session autostart; exits at once on machines without a
+# battery so it costs nothing on desktops and virtual machines.
+set -uo pipefail
+battery="$(find /sys/class/power_supply -maxdepth 1 -name 'BAT*' 2>/dev/null | head -1)"
+[[ -n "$battery" ]] || exit 0
+warned_low=false
+warned_critical=false
+warned_full=false
+while true; do
+	capacity="$(cat "$battery/capacity" 2>/dev/null || echo 100)"
+	status="$(cat "$battery/status" 2>/dev/null || echo Unknown)"
+	if [[ "$status" == "Discharging" ]]; then
+		warned_full=false
+		if (( capacity <= 10 )) && [[ "$warned_critical" == false ]]; then
+			notify-send -a MoltenArch -u critical -i battery-caution "Battery critical" "${capacity}% left. Plug in now."
+			warned_critical=true
+		elif (( capacity <= 20 )) && [[ "$warned_low" == false ]]; then
+			notify-send -a MoltenArch -u normal -i battery-low "Battery low" "${capacity}% left."
+			warned_low=true
+		fi
+	else
+		warned_low=false
+		warned_critical=false
+		if [[ "$status" == "Full" || "$capacity" -ge 98 ]] && [[ "$warned_full" == false ]]; then
+			notify-send -a MoltenArch -u low -i battery-full "Battery charged" "You can unplug."
+			warned_full=true
+		fi
+	fi
+	sleep 60
+done

@@ -11,7 +11,7 @@ pkgdesc="MoltenArch welcome window: installer, themes, shortcuts and settings"
 arch=('any')
 url="https://github.com/yankikucuk/moltenarch"
 license=('GPL-3.0-or-later')
-depends=('moltenarch-common' 'python' 'python-gobject' 'gtk4' 'libadwaita')
+depends=('moltenarch-common' 'python' 'python-gobject' 'gtk4' 'libadwaita' 'pacman-contrib')
 optdepends=('moltenarch-installer: install button on the live system')
 options=('!strip')
 

@@ -30,7 +30,7 @@ window#waybar {
     color: @fg_dim;
     padding: 0 8px;
 }
-#clock, #network, #pulseaudio, #battery, #tray, #custom-power {
+#clock, #language, #network, #pulseaudio, #battery, #tray, #custom-power {
     padding: 0 8px;
     color: @fg;
 }
