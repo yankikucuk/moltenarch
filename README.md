@@ -14,8 +14,9 @@ Status: early development. Nothing is released yet.
 |---|---|
 | ![i3 edition, Rose theme](docs/screenshots/i3-rose.jpg) | ![Launcher, Rose theme](docs/screenshots/i3-rose-launcher.jpg) |
 | ![Sway edition, Sky theme](docs/screenshots/sway-sky.jpg) | ![bspwm edition, Peach theme](docs/screenshots/bspwm-peach.jpg) |
-| ![Login screen](docs/screenshots/login.jpg) | ![Welcome window](docs/screenshots/welcome.jpg) |
-| ![Boot splash](docs/screenshots/boot-splash.jpg) | ![Lock screen](docs/screenshots/lock.jpg) |
+| ![Boot menu](docs/screenshots/grub-menu.jpg) | ![Boot splash](docs/screenshots/boot-splash.jpg) |
+| ![Login screen](docs/screenshots/login.jpg) | ![Lock screen](docs/screenshots/lock.jpg) |
+| ![Welcome window](docs/screenshots/welcome.jpg) | ![Firefox, themed](docs/screenshots/firefox.jpg) |
 
 Every image comes from the automated QEMU tests in `build/iso/`.
 
@@ -31,6 +32,10 @@ Every image comes from the automated QEMU tests in `build/iso/`.
   and the developer toolset (git, python, node, go, neovim, tmux and the
   usual shell tools); everything else is installed on request. Roboto Mono
   is the typeface everywhere.
+- **Daily tools built in.** Screen recording, colour picker, clipboard
+  history, annotated screenshots, display profiles and themes generated from
+  a picture are one key press or one command away; neovim, tmux and Firefox
+  follow the active theme. See [docs/user/tools.md](docs/user/tools.md).
 - **Everything reproducible.** The build machine, the packages and the ISO are
   all produced by scripts in this repository. Nothing is set up by hand.
 
