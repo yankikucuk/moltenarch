@@ -1,0 +1,15 @@
+{
+  "policies": {
+    "Preferences": {
+      "ui.systemUsesDarkTheme": { "Value": 1, "Status": "default" },
+      "browser.theme.content-theme": { "Value": 0, "Status": "default" },
+      "browser.theme.toolbar-theme": { "Value": 0, "Status": "default" },
+      "layout.css.prefers-color-scheme.content-override": { "Value": 0, "Status": "default" },
+      "toolkit.legacyUserProfileCustomizations.stylesheets": { "Value": true, "Status": "default" },
+      "browser.tabs.inTitlebar": { "Value": 0, "Status": "default" },
+      "widget.gtk.overlay-scrollbars.enabled": { "Value": true, "Status": "default" },
+      "font.name.monospace.x-western": { "Value": "RobotoMono Nerd Font", "Status": "default" },
+      "font.name.sans-serif.x-western": { "Value": "RobotoMono Nerd Font", "Status": "default" }
+    }
+  }
+}
