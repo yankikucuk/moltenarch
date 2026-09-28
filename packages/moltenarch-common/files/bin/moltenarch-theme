@@ -7,7 +7,8 @@
 #   moltenarch-theme apply <name>    render <name> into ~/.config and reload apps
 #   moltenarch-theme next            apply the theme after the current one
 #   moltenarch-theme show [name]     print the theme definition
-#   moltenarch-theme menu            pick a theme in a rofi menu
+#   moltenarch-theme menu            pick a theme in a menu
+#   moltenarch-theme-from-image IMG  make a theme from a picture (separate command)
 #
 # How it works (docs/adr/0008-theming-architecture.md): a theme is a KEY=value
 # file under /usr/share/moltenarch/themes/<name>/theme.conf. Applying renders
@@ -19,6 +20,9 @@
 set -euo pipefail
 
 THEMES_DIR="/usr/share/moltenarch/themes"
+# Themes made by the user (moltenarch-theme-from-image) live here and win
+# over a system theme of the same name.
+USER_THEMES_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/moltenarch/themes"
 TEMPLATES_DIR="/usr/share/moltenarch/templates"
 HOOKS_DIR="/usr/share/moltenarch/hooks"
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -41,6 +45,7 @@ declare -A TEMPLATE_DESTINATIONS=(
 	[sway]="$CONFIG_HOME/sway/config.d"
 	[waybar]="$CONFIG_HOME/waybar"
 	[gtk]="$STATE_DIR/gtk"
+	[firefox]="$STATE_DIR/firefox"
 )
 
 die() {
@@ -53,7 +58,10 @@ usage() {
 }
 
 list_themes() {
-	find "$THEMES_DIR" -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | sort
+	{
+		find "$THEMES_DIR" -mindepth 1 -maxdepth 1 -type d -exec basename {} \;
+		[[ -d "$USER_THEMES_DIR" ]] && find "$USER_THEMES_DIR" -mindepth 1 -maxdepth 1 -type d -exec basename {} \;
+	} | sort -u
 }
 
 current_theme() {
@@ -66,7 +74,8 @@ current_theme() {
 
 theme_file() {
 	local name="$1"
-	local file="$THEMES_DIR/$name/theme.conf"
+	local file="$USER_THEMES_DIR/$name/theme.conf"
+	[[ -f "$file" ]] || file="$THEMES_DIR/$name/theme.conf"
 	[[ -f "$file" ]] || die "unknown theme '$name' (see: moltenarch-theme list)"
 	echo "$file"
 }

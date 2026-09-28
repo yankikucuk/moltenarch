@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Make a MoltenArch theme from an image and apply it.
+
+Usage: moltenarch-theme-from-image <image> [name]
+
+Picks the most vivid colour of the image, softens it into a pastel accent
+(same lightness range as the built-in themes), keeps the shared dark base,
+and writes a user theme under ~/.local/share/moltenarch/themes/<name>/ with
+the image as wallpaper and a blurred, darkened copy as the lock wallpaper.
+Then `moltenarch-theme apply <name>` renders it everywhere.
+"""
+
+from __future__ import annotations
+
+import colorsys
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageFilter
+
+BUILTIN_THEME = Path("/usr/share/moltenarch/themes/rose/theme.conf")
+USER_THEMES = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "moltenarch" / "themes"
+
+
+def dominant_vivid_colour(image: Image.Image) -> tuple[float, float, float]:
+    """Return (hue, saturation, value) of the most common vivid colour."""
+    small = image.convert("RGB").resize((96, 54))
+    counts: dict[tuple[int, int, int], int] = {}
+    for red, green, blue in small.getdata():
+        hue, saturation, value = colorsys.rgb_to_hsv(red / 255, green / 255, blue / 255)
+        if saturation < 0.15 or value < 0.2:
+            continue  # greys and near-blacks say nothing about the accent
+        key = (int(hue * 24), int(saturation * 4), int(value * 4))
+        counts[key] = counts.get(key, 0) + 1
+    if not counts:
+        return (0.95, 0.25, 0.96)  # rose, when the image is monochrome
+    hue_bucket, saturation_bucket, value_bucket = max(counts, key=counts.get)
+    return ((hue_bucket + 0.5) / 24, (saturation_bucket + 0.5) / 4, (value_bucket + 0.5) / 4)
+
+
+def pastel(hue: float, lightness: float, saturation: float) -> str:
+    red, green, blue = colorsys.hls_to_rgb(hue, lightness, saturation)
+    return "#%02x%02x%02x" % (round(red * 255), round(green * 255), round(blue * 255))
+
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        print(__doc__)
+        return 1
+    image_path = Path(sys.argv[1]).expanduser().resolve()
+    name = sys.argv[2] if len(sys.argv) > 2 else re.sub(r"[^a-z0-9]+", "-", image_path.stem.lower()).strip("-") or "custom"
+    if not image_path.is_file():
+        print(f"no such image: {image_path}", file=sys.stderr)
+        return 1
+
+    image = Image.open(image_path)
+    hue, _, _ = dominant_vivid_colour(image)
+    # The built-in accents sit around 84 % lightness with modest saturation;
+    # the dim variant is the same hue on the dark base.
+    accent = pastel(hue, 0.84, 0.75)
+    accent_alt = pastel(hue, 0.90, 0.75)
+    accent_dim = pastel(hue, 0.19, 0.20)
+
+    theme_dir = USER_THEMES / name
+    theme_dir.mkdir(parents=True, exist_ok=True)
+    wallpaper = theme_dir / "wallpaper.png"
+    image.convert("RGB").save(wallpaper)
+    lock = theme_dir / "wallpaper-lock.png"
+    lock_image = image.convert("RGB").resize((1920, 1080)).filter(ImageFilter.GaussianBlur(18))
+    lock_image = Image.blend(lock_image, Image.new("RGB", lock_image.size, (0, 0, 0)), 0.35)
+    lock_image.save(lock)
+
+    template = BUILTIN_THEME.read_text().splitlines()
+    replacements = {
+        "NAME": name, "DISPLAY_NAME": name.replace("-", " ").title(),
+        "ACCENT": accent, "ACCENT_ALT": accent_alt, "ACCENT_DIM": accent_dim,
+        "WALLPAPER": str(wallpaper), "LOCK_WALLPAPER": str(lock),
+    }
+    lines = []
+    for line in template:
+        key = line.split("=", 1)[0]
+        lines.append(f"{key}={replacements[key]}" if key in replacements else line)
+    (theme_dir / "theme.conf").write_text("\n".join(lines) + "\n")
+    print(f"theme '{name}' written to {theme_dir} (accent {accent})")
+    return subprocess.call(["moltenarch-theme", "apply", name])
+
+
+if __name__ == "__main__":
+    sys.exit(main())
