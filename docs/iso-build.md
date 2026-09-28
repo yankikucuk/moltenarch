@@ -15,6 +15,8 @@ cd ../iso
 ./screenshot-iso.sh         # headless boot with screenshots of the desktop
 ./screenshot-iso.sh --interval 2 --wait 40   # early screenshots (boot splash)
 ./screenshot-themes.sh      # apply every theme in the live session, screenshot each
+./screenshot-themes.sh --session sway rose mint   # same in the Sway session (or bspwm)
+./test-install.sh --encrypt # installation with LUKS2, passphrase typed at boot
 ./test-install.sh           # drive the installer onto a blank disk, boot the result
 ./console-iso.sh -- <cmd>   # run one command as root inside the booted ISO
 ./console-iso.sh --screenshot FILE --type ENTER -- 'rm /etc/sddm.conf.d/10-moltenarch-live.conf; systemctl restart sddm'

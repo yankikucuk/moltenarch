@@ -2,9 +2,9 @@
 # Boots the ISO with a virtual display, applies every theme in the live
 # session and screenshots each one with a terminal and the launcher open.
 #
-# Usage: screenshot-themes.sh [iso file] [theme...]
-# Output: out/test/themes/<theme>.png (desktop with kitty) and
-#         out/test/themes/<theme>-launcher.png (rofi launcher open).
+# Usage: screenshot-themes.sh [iso file] [--session i3|sway|bspwm] [theme...]
+# Output: out/test/themes[-<session>]/<theme>.png (desktop with kitty) and
+#         <theme>-launcher.png (launcher open).
 #
 # The serial console (unix socket) is used to run commands as root; the QEMU
 # monitor (unix socket) takes the screenshots. drive-themes.py does the work.
@@ -17,9 +17,13 @@ ISO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$ISO_DIR/../vm/vm.conf.sh"
 
 ISO_FILE=""
+SESSION="i3"
 THEMES=()
-for argument in "$@"; do
-	if [ -f "$argument" ]; then ISO_FILE="$argument"; else THEMES+=("$argument"); fi
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--session) SESSION="$2"; shift 2 ;;
+		*) if [ -f "$1" ]; then ISO_FILE="$1"; else THEMES+=("$1"); fi; shift ;;
+	esac
 done
 if [ -z "$ISO_FILE" ]; then
 	ISO_FILE="$(find "$ISO_DIR/out" -maxdepth 1 -name '*.iso' -print0 2>/dev/null | xargs -0 ls -t 2>/dev/null | head -1 || true)"
@@ -28,6 +32,7 @@ fi
 
 TEST_DIR="$ISO_DIR/out/test"
 OUT_DIR="$TEST_DIR/themes"
+[ "$SESSION" = "i3" ] || OUT_DIR="$TEST_DIR/themes-$SESSION"
 mkdir -p "$OUT_DIR"
 SERIAL_SOCKET="$TEST_DIR/themes-serial.sock"
 MONITOR_SOCKET="$TEST_DIR/themes-monitor.sock"
@@ -62,7 +67,7 @@ qemu_pid=$!
 trap 'kill "$qemu_pid" 2>/dev/null || true' EXIT
 for _ in $(seq 1 50); do [ -S "$SERIAL_SOCKET" ] && [ -S "$MONITOR_SOCKET" ] && break; sleep 0.2; done
 
-python3 "$ISO_DIR/drive-themes.py" "$SERIAL_SOCKET" "$MONITOR_SOCKET" "$OUT_DIR" "${THEMES[@]+"${THEMES[@]}"}"
+python3 "$ISO_DIR/drive-themes.py" "$SERIAL_SOCKET" "$MONITOR_SOCKET" "$OUT_DIR" "$SESSION" "${THEMES[@]+"${THEMES[@]}"}"
 
 printf 'system_powerdown\n' | nc -U "$MONITOR_SOCKET" >/dev/null || true
 sleep 5

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Drive moltenarch-install through every screen over the serial console.
 
-Used by test-install.sh. Usage: drive-install.py <transcript> <serial socket>
+Used by test-install.sh. Usage: drive-install.py <transcript> <serial socket> [--encrypt]
 Choices: defaults everywhere, timezone Europe/Istanbul, disk /dev/vda erased,
 ext4, no encryption, Wi-Fi skipped, hostname "wonder", user "yanki". Prints PASS/FAIL lines and
 exits non-zero on the first failure.
@@ -20,6 +20,7 @@ TAB = "\t"
 
 def main() -> int:
     transcript, socket_path = sys.argv[1], sys.argv[2]
+    encrypt = "--encrypt" in sys.argv[3:]
     console = SerialConsole(socket_path, transcript)
 
     def step(pattern: str, what: str, timeout: float) -> str:
@@ -55,7 +56,17 @@ def main() -> int:
     step(r"Root filesystem", "filesystem screen", 30)
     console.send(ENTER)
     step(r"Disk encryption", "encryption screen", 30)
-    console.send(ENTER)
+    if encrypt:
+        console.send(DOWN, 0.5)
+        console.send(ENTER)
+        step(r"Encryption passphrase", "passphrase screen", 30)
+        # Two fields: Tab moves to the second, Enter on the last field submits.
+        console.send("correcthorse", 0.3)
+        console.send(TAB, 0.3)
+        console.send("correcthorse", 0.3)
+        console.send(ENTER)
+    else:
+        console.send(ENTER)
     step(r"Wi-Fi \(optional\)", "wifi screen", 60)
     console.send(ENTER)
     step(r"Your account", "account screen", 30)

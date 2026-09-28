@@ -3,7 +3,9 @@
 # the serial console onto a blank virtual disk, then boots that disk alone
 # and takes a screenshot of the installed system's login screen.
 #
-# Usage: test-install.sh [iso file]
+# Usage: test-install.sh [iso file] [--encrypt]
+#   --encrypt installs with LUKS2 and types the passphrase into the Plymouth
+#   prompt on the second boot through the QEMU monitor.
 # Outputs: out/test/install-test.log (console transcript) and
 #          out/test/install-screenshot.png (the installed system after boot).
 # Exit code 0 means the installer reported success and the installed disk
@@ -16,7 +18,14 @@ ISO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../vm/vm.conf.sh
 source "$ISO_DIR/../vm/vm.conf.sh"
 
-ISO_FILE="${1:-}"
+ISO_FILE=""
+ENCRYPT=false
+for argument in "$@"; do
+	case "$argument" in
+		--encrypt) ENCRYPT=true ;;
+		*) ISO_FILE="$argument" ;;
+	esac
+done
 if [ -z "$ISO_FILE" ]; then
 	ISO_FILE="$(find "$ISO_DIR/out" -maxdepth 1 -name '*.iso' -print0 2>/dev/null | xargs -0 ls -t 2>/dev/null | head -1 || true)"
 fi
@@ -68,7 +77,7 @@ install_qemu_pid=$!
 trap 'kill "$install_qemu_pid" 2>/dev/null || true' EXIT
 for _ in $(seq 1 50); do [ -S "$SERIAL_SOCKET" ] && break; sleep 0.2; done
 [ -S "$SERIAL_SOCKET" ] || die "QEMU did not open the serial socket"
-python3 "$ISO_DIR/drive-install.py" "$LOG" "$SERIAL_SOCKET"
+python3 "$ISO_DIR/drive-install.py" "$LOG" "$SERIAL_SOCKET" "$([ "$ENCRYPT" = true ] && echo --encrypt)"
 wait "$install_qemu_pid" || true
 trap - EXIT
 
@@ -79,7 +88,16 @@ log "phase 2: booting the installed disk without the ISO"
 	-monitor "unix:$MONITOR_SOCKET,server,nowait" &
 qemu_pid=$!
 trap 'kill "$qemu_pid" 2>/dev/null || true' EXIT
-sleep 75
+if [ "$ENCRYPT" = true ]; then
+	# Wait for the Plymouth passphrase prompt, then type the passphrase.
+	sleep 40
+	for character in c o r r e c t h o r s e; do printf 'sendkey %s\n' "$character" | nc -U "$MONITOR_SOCKET" >/dev/null; sleep 0.15; done
+	printf 'sendkey ret\n' | nc -U "$MONITOR_SOCKET" >/dev/null
+	log "passphrase typed"
+	sleep 45
+else
+	sleep 75
+fi
 printf 'screendump %s -f png\n' "$SCREENSHOT" | nc -U "$MONITOR_SOCKET" >/dev/null
 sleep 2
 printf 'system_powerdown\n' | nc -U "$MONITOR_SOCKET" >/dev/null

@@ -8,13 +8,25 @@ its own text-mode installer.
 
 Status: early development. Nothing is released yet.
 
+## Screenshots
+
+| | |
+|---|---|
+| ![i3 edition, Rose theme](docs/screenshots/i3-rose.jpg) | ![Launcher, Mint theme](docs/screenshots/i3-mint-launcher.jpg) |
+| ![Sway edition, Sky theme](docs/screenshots/sway-sky.jpg) | ![bspwm edition, Peach theme](docs/screenshots/bspwm-peach.jpg) |
+| ![Login screen](docs/screenshots/login.jpg) | ![Welcome window](docs/screenshots/welcome.jpg) |
+| ![Boot splash](docs/screenshots/boot-splash.jpg) | ![Lock screen](docs/screenshots/lock.jpg) |
+
+Every image comes from the automated QEMU tests in `build/iso/`.
+
 ## Goals
 
 - **arm64 first.** The initial target is any generic UEFI arm64 machine:
   virtual machines (QEMU, UTM), Ampere servers, and Raspberry Pi 4/5 with EDK2
   firmware. Other architectures may follow; nothing in the layout assumes one.
-- **Window managers, not desktop environments.** i3wm is the first edition,
-  Sway the second. Both share one theme and script infrastructure.
+- **Window managers, not desktop environments.** i3wm, Sway and bspwm
+  editions share one theme and script infrastructure; the login screen,
+  boot splash and welcome window follow the same identity.
 - **Everything reproducible.** The build machine, the packages and the ISO are
   all produced by scripts in this repository. Nothing is set up by hand.
 
@@ -48,6 +60,11 @@ cd ../iso && ./build-iso-in-vm.sh         # builds the live ISO
 See [docs/build-environment.md](docs/build-environment.md) for details and
 troubleshooting. Building and testing the ISO is described in
 [docs/iso-build.md](docs/iso-build.md).
+
+## Using MoltenArch
+
+The user guide lives in [docs/user/](docs/user/): installing, themes, key
+bindings and everyday tools.
 
 ## Decisions
 
