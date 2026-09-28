@@ -104,6 +104,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
             column.append(self.build_install_group())
         column.append(self.build_theme_group())
         column.append(self.build_tools_group())
+        column.append(self.build_developer_group())
         column.append(self.build_updates_group())
         column.append(self.build_startup_group())
         self.apply_accent(self.current)
@@ -178,6 +179,30 @@ class WelcomeWindow(Adw.ApplicationWindow):
             row = Adw.ActionRow(title=title, subtitle=subtitle, activatable=True)
             row.add_suffix(Gtk.Image.new_from_icon_name("go-next-symbolic"))
             row.connect("activated", lambda _r, cmd=command: launch(cmd))
+            group.add(row)
+        return group
+
+    def build_developer_group(self) -> Gtk.Widget:
+        """Optional developer stacks, installed with one click in a terminal."""
+        group = Adw.PreferencesGroup(title="Developer packages", description="The base toolset is installed. Add what your work needs.")
+        stacks = [
+            ("Docker", "docker, docker-compose; enables the service", ["docker", "docker-compose"], ["sudo", "systemctl", "enable", "--now", "docker.service"]),
+            ("Rust", "rustup with the stable toolchain", ["rustup"], ["rustup", "default", "stable"]),
+            ("C and C++", "clang, cmake, ninja, meson, gdb", ["clang", "cmake", "ninja", "meson", "gdb"], []),
+            ("Databases", "postgresql and sqlite command line tools", ["postgresql", "sqlite"], []),
+            ("Web", "pnpm and yarn package managers", ["pnpm", "yarn"], []),
+            ("Cloud", "kubectl, helm, terraform, aws-cli", ["kubectl", "helm", "terraform", "aws-cli-v2"], []),
+        ]
+        for title, subtitle, packages, after in stacks:
+            row = Adw.ActionRow(title=title, subtitle=subtitle)
+            button = Gtk.Button(label="Install", valign=Gtk.Align.CENTER)
+            command = "sudo pacman -S --needed " + " ".join(packages)
+            if after:
+                command += " && " + " ".join(after)
+            command += "; echo; read -rp 'Press Enter to close'"
+            button.connect("clicked", lambda _b, cmd=command, name=title: launch(["kitty", "--title", f"Install {name}", "-e", "bash", "-c", cmd]))
+            row.add_suffix(button)
+            row.set_activatable_widget(button)
             group.add(row)
         return group
 
