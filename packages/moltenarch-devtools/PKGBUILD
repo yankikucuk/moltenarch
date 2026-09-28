@@ -1,0 +1,45 @@
+# Maintainer: Yankı Küçük <kendinikertenkelebek@me.com>
+#
+# The developer toolset of the MoltenArch base edition: what a professional
+# developer needs on day one and nothing more (decision 16). Heavier or
+# taste-dependent tools are optional and installed on request.
+
+pkgname=moltenarch-devtools
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="MoltenArch developer toolset: compilers, runtimes, editor and shell tools"
+arch=('any')
+url="https://github.com/yankikucuk/moltenarch"
+license=('GPL-3.0-or-later')
+depends=(
+	# Version control and build basics
+	'git' 'git-delta' 'github-cli' 'lazygit' 'base-devel'
+	# Languages and runtimes
+	'python' 'python-pip' 'nodejs' 'npm' 'go'
+	# Editor and terminal workflow
+	'neovim' 'tmux'
+	# Shell tools
+	'ripgrep' 'fd' 'fzf' 'bat' 'eza' 'zoxide' 'jq' 'btop' 'tree'
+	# Transfer, archives, docs
+	'openssh' 'rsync' 'curl' 'wget' 'unzip' 'zip' 'man-db' 'man-pages'
+)
+optdepends=(
+	'docker: containers'
+	'clang: C and C++ toolchain beyond gcc'
+	'cmake: C and C++ build system'
+	'ninja: fast build backend'
+	'meson: build system'
+	'rustup: Rust toolchains'
+	'starship: cross-shell prompt'
+	'code: Visual Studio Code, if packaged for your architecture'
+)
+
+package() {
+	install -Dm644 /dev/stdin "$pkgdir/usr/share/moltenarch/devtools/README" <<'README'
+MoltenArch developer toolset. Installed by the moltenarch-devtools package:
+git, delta, gh, lazygit, base-devel, python, pip, node, npm, go, neovim,
+tmux, ripgrep, fd, fzf, bat, eza, zoxide, jq, btop, tree, ssh, rsync, curl,
+wget, zip tools, man pages.
+Optional (pacman -S ...): docker, clang, cmake, ninja, meson, rustup, starship.
+README
+}

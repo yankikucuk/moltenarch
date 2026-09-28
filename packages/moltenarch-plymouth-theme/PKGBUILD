@@ -13,7 +13,7 @@ arch=('any')
 url="https://github.com/yankikucuk/moltenarch"
 license=('GPL-3.0-or-later')
 depends=('plymouth')
-makedepends=('librsvg' 'ttf-jetbrains-mono-nerd')
+makedepends=('librsvg' 'ttf-roboto-mono-nerd')
 options=('!strip')
 install="$pkgname.install"
 

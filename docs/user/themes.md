@@ -4,7 +4,8 @@ Every theme shares the same dark base (near-black background, white text)
 and changes only the pastel accent: Rose, Mint, Lavender, Peach, Sky, Lemon,
 Coral, Lilac, Sage and Sand. A theme sets the accent everywhere at once:
 window borders, the bar, the launcher and menus, terminal colours,
-notifications, GTK applications, the lock screen and the wallpaper.
+notifications, GTK applications, the lock screen and the wallpaper. The
+typeface is Roboto Mono (its Nerd Font build) system-wide.
 
 ## Switching
 

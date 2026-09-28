@@ -72,7 +72,7 @@ def main() -> None:
     --fg: {base["FG"]}; --fg-dim: {base["FG_DIM"]}; --fg-muted: {base["FG_MUTED"]};
     color-scheme: dark;
   }}
-  body {{ margin: 0; background: var(--bg); color: var(--fg); font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; padding-block: 32px 64px; padding-inline: clamp(16px, 4vw, 48px); }}
+  body {{ margin: 0; background: var(--bg); color: var(--fg); font-family: "Roboto Mono", ui-monospace, Menlo, monospace; padding-block: 32px 64px; padding-inline: clamp(16px, 4vw, 48px); }}
   a {{ color: inherit; }}
   .lead {{ max-width: 64ch; }}
   h1 {{ font-size: clamp(28px, 5vw, 44px); font-weight: 700; letter-spacing: -0.02em; margin: 0 0 8px; text-wrap: balance; }}
@@ -92,7 +92,7 @@ def main() -> None:
   .shots img {{ width: 100%; max-width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-alt); }}
   @media (prefers-reduced-motion: no-preference) {{ nav a {{ transition: border-color 120ms; }} }}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;600;700&display=swap">
 <div class="lead">
   <h1>MoltenArch Themes</h1>
   <p class="tagline">Make some wonders.</p>

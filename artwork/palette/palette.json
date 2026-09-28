@@ -31,9 +31,9 @@
     "COLOR15": "#f4f4f5"
   },
   "fonts": {
-    "FONT_UI": "JetBrainsMono Nerd Font",
+    "FONT_UI": "RobotoMono Nerd Font",
     "FONT_UI_SIZE": "10",
-    "FONT_MONO": "JetBrainsMono Nerd Font",
+    "FONT_MONO": "RobotoMono Nerd Font",
     "FONT_MONO_SIZE": "11"
   },
   "appearance": {

@@ -56,7 +56,7 @@ element selected.normal {
 element-text {
     background-color: transparent;
     text-color: inherit;
-    font: "JetBrainsMono Nerd Font 22";
+    font: "RobotoMono Nerd Font 22";
     horizontal-align: 0.5;
     vertical-align: 0.5;
 }

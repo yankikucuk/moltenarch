@@ -21,8 +21,9 @@
     "sway/language": { "format": "󰌌 {short}", "on-click": "swaymsg input type:keyboard xkb_switch_layout next" },
     "clock": { "format": "󰃭 {:%a %d %b  %H:%M}", "tooltip-format": "<tt>{calendar}</tt>" },
     "network": {
-        "format-wifi": "󰤨 {essid}",
-        "format-ethernet": "󰈀 {ipaddr}",
+        "interval": 2,
+        "format-wifi": "󰤨 {essid}  󰕒 {bandwidthUpBytes}  󰇚 {bandwidthDownBytes}",
+        "format-ethernet": "󰈀 {ipaddr}  󰕒 {bandwidthUpBytes}  󰇚 {bandwidthDownBytes}",
         "format-disconnected": "󰤮 offline",
         "tooltip-format": "{ifname}: {ipaddr}",
         "on-click": "moltenarch-network"

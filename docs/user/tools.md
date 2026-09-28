@@ -4,8 +4,9 @@
   turn it off): installer on the live system, theme picker, key list, Wi-Fi,
   sound, look and feel, terminal, and a count of pending updates with an
   *Update* button that runs `sudo pacman -Syu` in a terminal.
-- **Wi-Fi**: Super+N lists networks; pick one and enter the password. The
-  bar shows the connection; clicking it opens the same picker.
+- **Network**: the bar shows the connection (Wi-Fi name or wired address)
+  with live upload and download rates; clicking it opens the Wi-Fi picker,
+  also on Super+N.
 - **Sound**: the bar shows the volume; click for the mixer (pavucontrol),
   right-click to mute. Media keys work out of the box.
 - **Brightness**: the brightness keys show an on-screen indicator.
@@ -18,4 +19,7 @@
   theme's blurred wallpaper is shown.
 - **Notifications**: Super+Shift+N brings the last one back, Super+Ctrl+N
   clears them.
+- **Developer tools**: git with delta, gh, lazygit, base-devel, python,
+  node, go, neovim (Super+G), tmux, ripgrep, fd, fzf, bat, eza, zoxide,
+  jq, btop. Docker, clang, cmake, rustup and more are one `pacman -S` away.
 - **Screenshots** land in `~/Pictures/Screenshots` and on the clipboard.

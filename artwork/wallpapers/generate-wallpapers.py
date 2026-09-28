@@ -70,7 +70,7 @@ def wallpaper_svg(theme: dict, base: dict) -> str:
   <rect width="{WIDTH}" height="{HEIGHT}" fill="{base['BG']}"/>
 {chr(10).join(shapes)}
   <rect width="{WIDTH}" height="{HEIGHT}" fill="url(#grid)"/>
-  <text x="{WIDTH - 160}" y="{HEIGHT - 120}" text-anchor="end" font-family="JetBrainsMono Nerd Font, JetBrains Mono, monospace" font-size="44" fill="{base['FG']}" opacity="0.28">MoltenArch · Make some wonders.</text>
+  <text x="{WIDTH - 160}" y="{HEIGHT - 120}" text-anchor="end" font-family="RobotoMono Nerd Font, Roboto Mono, monospace" font-size="44" fill="{base['FG']}" opacity="0.28">MoltenArch · Make some wonders.</text>
 </svg>
 """
 

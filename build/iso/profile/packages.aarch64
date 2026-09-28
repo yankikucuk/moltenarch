@@ -72,10 +72,8 @@ moltenarch-sddm-theme
 moltenarch-sway
 moltenarch-bspwm
 moltenarch-welcome
-plymouth
-moltenarch-plymouth-theme
 
-# Display server, login manager, audio, desktop applications
+# Display server, login manager, audio
 sddm
 xorg-server
 xf86-video-fbdev
@@ -87,18 +85,19 @@ wireplumber
 pavucontrol
 bluez
 bluez-utils
-blueman
 networkmanager
 network-manager-applet
+
+# Base edition applications: a browser, a file manager and the developer
+# toolset (moltenarch-devtools). Everything else is a pacman command away.
+firefox
 thunar
 thunar-archive-plugin
 thunar-volman
 gvfs
-firefox
-geany
-viewnior
-mpv
 lxappearance
 xdg-desktop-portal-gtk
-qt5ct
 qt6ct
+plymouth
+moltenarch-plymouth-theme
+moltenarch-devtools

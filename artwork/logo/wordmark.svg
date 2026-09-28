@@ -2,6 +2,6 @@
 <!-- MoltenArch wordmark with tagline, used by the boot splash. A placeholder
      text mark until a logo is designed (rules file, open questions). -->
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="160" viewBox="0 0 720 160">
-  <text x="360" y="84" text-anchor="middle" font-family="JetBrainsMono Nerd Font, JetBrains Mono, monospace" font-size="72" font-weight="700" fill="#f4f4f5">MoltenArch</text>
-  <text x="360" y="132" text-anchor="middle" font-family="JetBrainsMono Nerd Font, JetBrains Mono, monospace" font-size="24" fill="#f5b8c8">Make some wonders.</text>
+  <text x="360" y="84" text-anchor="middle" font-family="RobotoMono Nerd Font, Roboto Mono, monospace" font-size="72" font-weight="700" fill="#f4f4f5">MoltenArch</text>
+  <text x="360" y="132" text-anchor="middle" font-family="RobotoMono Nerd Font, Roboto Mono, monospace" font-size="24" fill="#f5b8c8">Make some wonders.</text>
 </svg>

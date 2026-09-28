@@ -32,7 +32,6 @@ bspc rule -a Pavucontrol state=floating center=true
 bspc rule -a Nm-connection-editor state=floating center=true
 bspc rule -a Blueman-manager state=floating center=true
 bspc rule -a Lxappearance state=floating center=true
-bspc rule -a Viewnior state=floating center=true
 bspc rule -a moltenarch-installer state=floating center=true
 bspc rule -a moltenarch-welcome state=floating center=true
 

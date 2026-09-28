@@ -14,7 +14,7 @@ Command key. **Super+F1** shows this list inside the session, searchable.
 | Super+Tab | Switch window by name |
 | Super+E | File manager |
 | Super+W | Web browser |
-| Super+G | Text editor |
+| Super+G | Editor (neovim in a terminal) |
 | Super+X | Power menu |
 | Super+N | Wi-Fi picker |
 | Super+L | Lock the screen |

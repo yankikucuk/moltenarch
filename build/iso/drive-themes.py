@@ -24,10 +24,13 @@ ALL_THEMES = ["rose", "mint", "lavender", "peach", "sky", "lemon", "coral", "lil
 # manager has (DISPLAY and XAUTHORITY on X11, WAYLAND_DISPLAY and SWAYSOCK
 # on sway).
 def as_user(session: str) -> str:
-    process = {"i3": "i3", "sway": "sway", "bspwm": "bspwm"}[session]
+    # sway does not carry WAYLAND_DISPLAY and SWAYSOCK in its own environment
+    # (it sets them for the programs it starts), so the bar's environment is
+    # read instead.
+    process = {"i3": "i3", "sway": "waybar", "bspwm": "bspwm"}[session]
     return (
         f"E=/proc/$(pgrep -x {process} | head -1)/environ; "
-        "export $(tr '\\0' '\\n' < $E | grep -E '^(DISPLAY|XAUTHORITY|WAYLAND_DISPLAY|SWAYSOCK)=' | xargs); "
+        "export $(tr '\\0' '\\n' < $E | grep -E '^(DISPLAY|XAUTHORITY|WAYLAND_DISPLAY|SWAYSOCK|DBUS_SESSION_BUS_ADDRESS)=' | xargs); "
         "export XDG_RUNTIME_DIR=/run/user/$(id -u liveuser); "
         "sudo -E -H -u liveuser "
     )
@@ -75,14 +78,24 @@ def main() -> int:
         time.sleep(2)
     time.sleep(5)
     print("PASS: desktop session up")
+    # The welcome window opens a few seconds after login; wait for it, then
+    # close it so the screenshots show the desktop, the terminal and the
+    # launcher only.
+    for _ in range(20):
+        console.send("pgrep -f moltenarch-welcome >/dev/null && echo WELCOME_UP || echo WELCOME_DOWN" + ENTER)
+        if console.expect(r"WELCOME_(UP|DOWN)", 10) == "UP":
+            break
+        time.sleep(2)
+    time.sleep(4)
+    run("pkill -f moltenarch-welcome || true", 2)
 
     for theme in themes:
         run(AS_USER + f"moltenarch-theme apply {theme} >/dev/null 2>&1", 4)
         if session == "sway":
-            run(AS_USER + "swaymsg -q 'exec kitty'", 4)
-            run(AS_USER + "swaymsg -q '[app_id=kitty] floating enable, resize set 1100 640, move position center'", 2)
+            run(AS_USER + "swaymsg -q 'exec kitty'", 5)
+            run(AS_USER + "swaymsg -q '[app_id=kitty] floating enable, resize set 1100 640, move position center'", 3)
             monitor(monitor_socket, f"screendump {output_dir}/{theme}.png -f png")
-            run(AS_USER + "swaymsg -q 'exec moltenarch-launcher'", 4)
+            run(AS_USER + "swaymsg -q 'exec moltenarch-launcher'", 10)
             monitor(monitor_socket, f"screendump {output_dir}/{theme}-launcher.png -f png")
             run(AS_USER + "pkill -x fuzzel; swaymsg -q '[app_id=kitty] kill'", 1)
         elif session == "bspwm":
@@ -94,9 +107,9 @@ def main() -> int:
             monitor(monitor_socket, f"screendump {output_dir}/{theme}-launcher.png -f png")
             run(AS_USER + "xdotool key Escape; bspc node -c", 1)
         else:
-            run(AS_USER + "i3-msg -q 'exec kitty'", 4)
+            run(AS_USER + "i3-msg -q 'exec kitty'", 5)
             # A floating, centred window keeps the wallpaper visible around it.
-            run(AS_USER + "i3-msg -q '[class=\"kitty\"] floating enable, resize set 1100 640, move position center'", 2)
+            run(AS_USER + "i3-msg -q '[class=\"kitty\"] floating enable, resize set 1100 640, move position center'", 3)
             monitor(monitor_socket, f"screendump {output_dir}/{theme}.png -f png")
             run(AS_USER + "i3-msg -q 'exec moltenarch-launcher'", 4)
             monitor(monitor_socket, f"screendump {output_dir}/{theme}-launcher.png -f png")

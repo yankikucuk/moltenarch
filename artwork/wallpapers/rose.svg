@@ -32,5 +32,5 @@
   <circle cx="2605" cy="1416" r="796" fill="url(#g2)"/>
   <circle cx="3042" cy="1350" r="302" fill="url(#g3)"/>
   <rect width="3840" height="2160" fill="url(#grid)"/>
-  <text x="3680" y="2040" text-anchor="end" font-family="JetBrainsMono Nerd Font, JetBrains Mono, monospace" font-size="44" fill="#f4f4f5" opacity="0.28">MoltenArch · Make some wonders.</text>
+  <text x="3680" y="2040" text-anchor="end" font-family="RobotoMono Nerd Font, Roboto Mono, monospace" font-size="44" fill="#f4f4f5" opacity="0.28">MoltenArch · Make some wonders.</text>
 </svg>

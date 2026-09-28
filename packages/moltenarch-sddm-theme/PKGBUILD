@@ -10,7 +10,7 @@ pkgdesc="MoltenArch login screen theme for SDDM"
 arch=('any')
 url="https://github.com/yankikucuk/moltenarch"
 license=('GPL-3.0-or-later')
-depends=('sddm' 'qt6-declarative' 'moltenarch-wallpapers' 'ttf-jetbrains-mono-nerd' 'capitaine-cursors')
+depends=('sddm' 'qt6-declarative' 'moltenarch-wallpapers' 'ttf-roboto-mono-nerd' 'capitaine-cursors')
 options=('!strip')
 
 prepare() {

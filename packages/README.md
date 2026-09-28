@@ -17,6 +17,7 @@ to the `moltenarch` pacman repository by `build/repo/build-packages.sh`
 | `moltenarch-welcome` | GTK4/libadwaita welcome window: installer on the live system, theme picker, key bindings, everyday tools, show-at-login switch |
 | `moltenarch-plymouth-theme` | Boot splash (Plymouth script plugin): wordmark, accent progress bar, passphrase prompt |
 | `moltenarch-bspwm` | The bspwm edition: bspwm with sxhkd bindings mirroring i3, sharing polybar, picom and the X11 helpers of the i3 edition |
+| `moltenarch-devtools` | Meta package with the developer toolset of the base edition (git, gh, lazygit, delta, base-devel, python, node, go, neovim, tmux, ripgrep, fd, fzf, bat, eza, zoxide, jq, btop and friends); heavier tools are optional |
 | `moltenarch-i3wm` | The i3 edition: split i3 configuration, polybar, picom, theme hook and X11 helper commands (screenshot, lock, key list, autostart) |
 
 ## Conventions

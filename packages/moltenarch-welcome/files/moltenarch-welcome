@@ -172,6 +172,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
             ("Sound", "Volume, devices and per-application levels", ["pavucontrol"]),
             ("Look and feel", "GTK theme, icons, cursor and fonts", ["lxappearance"]),
             ("Terminal", "kitty, the default terminal", ["kitty"]),
+            ("Editor", "neovim in a terminal (Super+G)", ["kitty", "--title", "nvim", "-e", "nvim"]),
         ]
         for title, subtitle, command in rows:
             row = Adw.ActionRow(title=title, subtitle=subtitle, activatable=True)

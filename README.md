@@ -12,7 +12,7 @@ Status: early development. Nothing is released yet.
 
 | | |
 |---|---|
-| ![i3 edition, Rose theme](docs/screenshots/i3-rose.jpg) | ![Launcher, Mint theme](docs/screenshots/i3-mint-launcher.jpg) |
+| ![i3 edition, Rose theme](docs/screenshots/i3-rose.jpg) | ![Launcher, Rose theme](docs/screenshots/i3-rose-launcher.jpg) |
 | ![Sway edition, Sky theme](docs/screenshots/sway-sky.jpg) | ![bspwm edition, Peach theme](docs/screenshots/bspwm-peach.jpg) |
 | ![Login screen](docs/screenshots/login.jpg) | ![Welcome window](docs/screenshots/welcome.jpg) |
 | ![Boot splash](docs/screenshots/boot-splash.jpg) | ![Lock screen](docs/screenshots/lock.jpg) |
@@ -27,6 +27,10 @@ Every image comes from the automated QEMU tests in `build/iso/`.
 - **Window managers, not desktop environments.** i3wm, Sway and bspwm
   editions share one theme and script infrastructure; the login screen,
   boot splash and welcome window follow the same identity.
+- **A base for developers.** The ISO ships one browser, one file manager
+  and the developer toolset (git, python, node, go, neovim, tmux and the
+  usual shell tools); everything else is installed on request. Roboto Mono
+  is the typeface everywhere.
 - **Everything reproducible.** The build machine, the packages and the ISO are
   all produced by scripts in this repository. Nothing is set up by hand.
 
