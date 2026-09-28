@@ -17,9 +17,19 @@ and publishes the results with `repo-add` as the `moltenarch` repository
 under `build/repo/out/`. The ISO profile lists that repository with a
 `file://` server and `SigLevel = Optional TrustAll` for the build.
 
-Package signing is deferred: the repository is only consumed locally by the
-ISO build. Before any public release a signing key and `SigLevel = Required`
-are mandatory; that decision is recorded here so it is not forgotten.
+Packages and the database are signed. A dedicated ed25519 key ("MoltenArch
+Package Signing") signs every package (`makepkg --sign`) and the database
+(`repo-add --sign`); its public part ships in the `moltenarch-keyring`
+package (`/usr/share/pacman/keyrings/moltenarch.gpg` plus the trusted
+fingerprint), and `[moltenarch]` uses `SigLevel = Required DatabaseOptional`
+everywhere: the build VM, the live ISO and installed systems. Provisioning
+imports the secret key from `build/vm/keys/` (git-ignored) into the
+builder's keyring and trusts the public key in the VM's pacman.
+
+The current key is a development key without passphrase, generated on the
+Mac. Before a public release it is replaced by a key Yankı controls (kept
+offline, passphrase-protected) by regenerating `moltenarch-keyring` and
+re-provisioning the VM.
 
 ## Consequences
 

@@ -14,6 +14,10 @@
 # Output: <output dir>/moltenarch.db.tar.gz plus the *.pkg.tar.zst files, a
 # repository that pacman can use with `Server = file://<output dir>`.
 #
+# Every package and the repository database are signed with the MoltenArch
+# packaging key (fingerprint in packages/moltenarch-keyring/files/
+# moltenarch-trusted); provisioning imports the secret key for the builder.
+#
 # Packages are built in dependency order: a package that depends on another
 # moltenarch-* package waits until that one is in the repository, and the
 # repository database is refreshed after every build so makepkg --syncdeps can
@@ -32,6 +36,7 @@ shift $(( $# > 2 ? 2 : $# )) || true
 SELECTED=("$@")
 REPO_NAME="moltenarch"
 BUILD_USER="builder"
+SIGNING_KEY="$(cut -d: -f1 "$REPO_DIR/../../packages/moltenarch-keyring/files/moltenarch-trusted")"
 
 log() {
 	printf '[%s] %s\n' "$(date '+%H:%M:%S')" "$*" >&2
@@ -39,6 +44,7 @@ log() {
 
 [ "$(uname -m)" = "aarch64" ] || { log "must run on an aarch64 host, this is $(uname -m)"; exit 1; }
 id "$BUILD_USER" >/dev/null 2>&1 || { log "user '$BUILD_USER' missing; run provision-build-vm.sh"; exit 1; }
+[ -n "$SIGNING_KEY" ] || { log "no signing key fingerprint in packages/moltenarch-keyring"; exit 1; }
 
 # Re-exec as the build user when started as root; the repository tree must be
 # writable by that user, which provision-build-vm.sh guarantees.
@@ -75,7 +81,7 @@ ensure_repository_database() {
 }
 
 refresh_repository() {
-	repo-add --quiet --remove "$OUTPUT_DIR/$REPO_NAME.db.tar.gz" "$@"
+	repo-add --quiet --remove --sign --key "$SIGNING_KEY" "$OUTPUT_DIR/$REPO_NAME.db.tar.gz" "$@"
 	sudo pacman -Sy --noconfirm >/dev/null
 }
 
@@ -84,12 +90,13 @@ build_package() {
 	log "building $(basename "$package_dir")"
 	# --syncdeps installs missing dependencies with sudo (passwordless for
 	# builder, pacman only). --cleanbuild and --force keep rebuilds honest.
-	( cd "$package_dir" && PKGDEST="$OUTPUT_DIR" makepkg --syncdeps --noconfirm --cleanbuild --force --clean --nosign )
+	( cd "$package_dir" && PKGDEST="$OUTPUT_DIR" makepkg --syncdeps --noconfirm --cleanbuild --force --clean --sign --key "$SIGNING_KEY" )
 	local built=()
 	while IFS= read -r file; do built+=("$file"); done < <(cd "$package_dir" && PKGDEST="$OUTPUT_DIR" makepkg --packagelist)
 	refresh_repository "${built[@]}"
 }
 
+gpg --list-secret-keys "$SIGNING_KEY" >/dev/null 2>&1 || { log "signing key $SIGNING_KEY is not in $BUILD_USER's keyring; run provision-build-vm.sh"; exit 1; }
 ensure_repository_database
 sudo pacman -Sy --noconfirm >/dev/null
 

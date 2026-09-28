@@ -1,0 +1,25 @@
+# Maintainer: Yankı Küçük <kendinikertenkelebek@me.com>
+#
+# Public key that signs the moltenarch package repository, installed into
+# pacman's keyring directory the same way archlinuxarm-keyring does. The
+# secret key lives outside the repository (build/vm/keys, git-ignored);
+# docs/adr/0009-local-package-repository.md explains the signing setup.
+
+pkgname=moltenarch-keyring
+pkgver=2026.09.28
+pkgrel=1
+pkgdesc="MoltenArch package signing key for pacman"
+arch=('any')
+url="https://github.com/yankikucuk/moltenarch"
+license=('GPL-3.0-or-later')
+install="$pkgname.install"
+
+prepare() {
+	cp -af ../files/. "$srcdir"
+}
+
+package() {
+	install -Dm644 "$srcdir/moltenarch.gpg" "$pkgdir/usr/share/pacman/keyrings/moltenarch.gpg"
+	install -Dm644 "$srcdir/moltenarch-trusted" "$pkgdir/usr/share/pacman/keyrings/moltenarch-trusted"
+	install -Dm644 "$srcdir/moltenarch-revoked" "$pkgdir/usr/share/pacman/keyrings/moltenarch-revoked"
+}

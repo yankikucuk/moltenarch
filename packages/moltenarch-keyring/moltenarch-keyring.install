@@ -1,0 +1,12 @@
+post_install() {
+	# Import and locally sign the key when pacman's keyring already exists
+	# (on a live or installed system); inside an ISO build the keyring is
+	# initialised at first boot by pacman-init.service instead.
+	if [ -f /etc/pacman.d/gnupg/pubring.gpg ] || [ -f /etc/pacman.d/gnupg/pubring.kbx ]; then
+		pacman-key --populate moltenarch >/dev/null 2>&1 || true
+	fi
+}
+
+post_upgrade() {
+	post_install
+}

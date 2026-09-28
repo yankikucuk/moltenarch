@@ -32,6 +32,27 @@ Every setting can be overridden from the environment, for example
 Downloads go to `build/vm/cache/`, VM state to `build/vm/state/` and the SSH
 key pair to `build/vm/keys/`. All three are git-ignored.
 
+## Package signing key
+
+Packages and the repository database are signed (ADR 9). Provisioning
+expects the secret key at `build/vm/keys/moltenarch-packages.secret.asc`
+and imports it for the `builder` user; the matching public key is the one
+in `packages/moltenarch-keyring/files/`. To create a fresh development key
+pair and keyring package:
+
+```sh
+cd build/vm
+gpg --homedir keys/packaging-gnupg --batch --gen-key keys/packaging-key.params
+FPR=$(gpg --homedir keys/packaging-gnupg --list-keys --with-colons | awk -F: '/^fpr/ {print $10; exit}')
+gpg --homedir keys/packaging-gnupg --export "$FPR" > ../../packages/moltenarch-keyring/files/moltenarch.gpg
+gpg --homedir keys/packaging-gnupg --export-secret-keys --armor "$FPR" > keys/moltenarch-packages.secret.asc
+printf '%s:4:\n' "$FPR" > ../../packages/moltenarch-keyring/files/moltenarch-trusted
+./provision-build-vm.sh
+```
+
+A release key must be one Yankı controls, kept offline and passphrase
+protected; the development key has no passphrase.
+
 ## How the VM is made
 
 There is no ready-made bootable Arch Linux ARM image for generic UEFI

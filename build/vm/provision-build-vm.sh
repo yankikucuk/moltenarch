@@ -60,6 +60,25 @@ ssh_vm "grep -q '^\[moltenarch\]' /etc/pacman.conf || printf '\n[moltenarch]\nSi
 	install -d -o builder -g builder '$GUEST_REPO/build/repo/out'
 	[ -e '$GUEST_REPO/build/repo/out/moltenarch.db.tar.gz' ] || { sudo -u builder tar -czf '$GUEST_REPO/build/repo/out/moltenarch.db.tar.gz' --files-from /dev/null; ln -sf moltenarch.db.tar.gz '$GUEST_REPO/build/repo/out/moltenarch.db'; }"
 
+log "installing the package signing key"
+# The secret key (build/vm/keys, git-ignored) signs packages as the builder
+# user; pacman on the VM trusts the public key so signed packages install.
+SIGNING_SECRET="$VM_DIR/keys/moltenarch-packages.secret.asc"
+SIGNING_FINGERPRINT="$(cut -d: -f1 "$REPO_ROOT/packages/moltenarch-keyring/files/moltenarch-trusted")"
+[ -f "$SIGNING_SECRET" ] || die "no signing key at $SIGNING_SECRET (see docs/adr/0009-local-package-repository.md)"
+scp -q -i "$VM_SSH_KEY" -P "$VM_SSH_PORT" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
+	"$SIGNING_SECRET" "root@localhost:/tmp/moltenarch-packages.secret.asc"
+ssh_vm "install -d -m 700 -o builder -g builder /home/builder/.gnupg
+	chown builder:builder /tmp/moltenarch-packages.secret.asc
+	sudo -u builder -H gpg --batch --quiet --import /tmp/moltenarch-packages.secret.asc
+	printf '%s:6:\\n' '$SIGNING_FINGERPRINT' | sudo -u builder -H gpg --batch --quiet --import-ownertrust
+	rm -f /tmp/moltenarch-packages.secret.asc
+	sudo -u builder -H gpg --batch --export '$SIGNING_FINGERPRINT' > /tmp/moltenarch-packages.pub.gpg
+	pacman-key --add /tmp/moltenarch-packages.pub.gpg >/dev/null 2>&1
+	pacman-key --lsign-key '$SIGNING_FINGERPRINT' >/dev/null 2>&1
+	rm -f /tmp/moltenarch-packages.pub.gpg
+	sed -i 's/^SigLevel = Optional TrustAll$/SigLevel = Required DatabaseOptional/' /etc/pacman.conf"
+
 log "installing package build dependencies"
 ssh_vm 'pacman -S --noconfirm --needed librsvg imagemagick'
 

@@ -8,6 +8,7 @@ to the `moltenarch` pacman repository by `build/repo/build-packages.sh`
 
 | Package | Contents |
 |---------|----------|
+| `moltenarch-keyring` | The package signing public key for pacman (`/usr/share/pacman/keyrings/`) |
 | `moltenarch-common` | Theme definitions (generated from `artwork/palette`), the `moltenarch-theme` switcher, application templates, rofi menus, shared commands (menu helper that picks rofi or fuzzel, launcher, power menu, Wi-Fi, volume, brightness, lock) and default user configs for kitty, alacritty, rofi, dunst and GTK |
 | `moltenarch-wallpapers` | One wallpaper per theme, rendered from `artwork/wallpapers/*.svg` at build time |
 | `moltenarch-installer` | The text-mode installer built from `installer/` (Go), a desktop entry and a terminal launcher |
