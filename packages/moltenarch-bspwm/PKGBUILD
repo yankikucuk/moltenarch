@@ -1,0 +1,37 @@
+# Maintainer: Yankı Küçük <kendinikertenkelebek@me.com>
+#
+# MoltenArch bspwm edition: the binary space partitioning window manager
+# with sxhkd for key bindings, sharing polybar, picom and the X11 helpers
+# with the i3 edition and the theme templates with everything else.
+
+pkgname=moltenarch-bspwm
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="MoltenArch bspwm edition"
+arch=('any')
+url="https://github.com/yankikucuk/moltenarch"
+license=('GPL-3.0-or-later')
+depends=('moltenarch-common' 'moltenarch-i3wm' 'bspwm' 'sxhkd')
+options=('!strip' 'emptydirs')
+
+prepare() {
+	cp -af ../files/. "$srcdir"
+}
+
+package() {
+	local share="$pkgdir/usr/share/moltenarch"
+	install -d "$share/templates" "$share/hooks"
+	cp -r "$srcdir/templates/." "$share/templates/"
+	install -m 755 "$srcdir"/hooks/* "$share/hooks/"
+	find "$share/templates" -type f -exec chmod 644 {} +
+
+	install -d "$pkgdir/usr/bin"
+	install -m 755 "$srcdir"/bin/* "$pkgdir/usr/bin/"
+	install -Dm644 "$srcdir/session/moltenarch-bspwm.desktop" "$pkgdir/usr/share/xsessions/moltenarch-bspwm.desktop"
+
+	install -d "$pkgdir/etc/skel"
+	cp -r "$srcdir/skel/." "$pkgdir/etc/skel/"
+	find "$pkgdir/etc/skel" -type d -exec chmod 755 {} +
+	find "$pkgdir/etc/skel" -type f -exec chmod 644 {} +
+	chmod 755 "$pkgdir/etc/skel/.config/bspwm/bspwmrc"
+}

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Session autostart for the bspwm edition, mirroring the i3 edition's.
+set -uo pipefail
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+if [[ ! -f "$CONFIG_HOME/bspwm/theme.conf" ]]; then
+	moltenarch-theme apply "$(moltenarch-theme current)"
+fi
+xrdb -merge "$CONFIG_HOME/moltenarch/Xresources" 2>/dev/null
+xsetroot -cursor_name left_ptr
+wallpaper="$(grep '^WALLPAPER=' "/usr/share/moltenarch/themes/$(moltenarch-theme current)/theme.conf" | cut -d= -f2-)"
+[[ -f "$wallpaper" ]] && hsetroot -cover "$wallpaper"
+start_once() { pgrep -x "$1" >/dev/null || "$@" & }
+start_once xsettingsd
+start_once picom --config "$CONFIG_HOME/picom/picom.conf"
+start_once dunst
+start_once moltenarch-battery-watch
+start_once nm-applet
+start_once xfce4-power-manager
+pgrep -f polkit-gnome-authentication-agent-1 >/dev/null || /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
+"$CONFIG_HOME/polybar/launch.sh" >/dev/null 2>&1
+if command -v moltenarch-welcome >/dev/null 2>&1; then
+	(sleep 2; moltenarch-welcome --autostart) &
+fi

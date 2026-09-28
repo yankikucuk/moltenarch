@@ -16,6 +16,7 @@ to the `moltenarch` pacman repository by `build/repo/build-packages.sh`
 | `moltenarch-sway` | The Sway (Wayland) edition: the i3 layout and bindings on sway, waybar, swaylock, grim and slurp screenshots, fuzzel menus, a session wrapper with the Wayland environment |
 | `moltenarch-welcome` | GTK4/libadwaita welcome window: installer on the live system, theme picker, key bindings, everyday tools, show-at-login switch |
 | `moltenarch-plymouth-theme` | Boot splash (Plymouth script plugin): wordmark, accent progress bar, passphrase prompt |
+| `moltenarch-bspwm` | The bspwm edition: bspwm with sxhkd bindings mirroring i3, sharing polybar, picom and the X11 helpers of the i3 edition |
 | `moltenarch-i3wm` | The i3 edition: split i3 configuration, polybar, picom, theme hook and X11 helper commands (screenshot, lock, key list, autostart) |
 
 ## Conventions

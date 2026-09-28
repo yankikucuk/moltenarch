@@ -1,0 +1,104 @@
+# MoltenArch sxhkd key bindings for bspwm: the same keys as the i3 edition.
+# super+F1 shows this list.
+
+# Terminals, launcher, menus
+super + Return
+	kitty
+super + shift + Return
+	alacritty
+super + d
+	moltenarch-launcher
+super + r
+	moltenarch-launcher run
+super + Tab
+	moltenarch-launcher window
+super + x
+	moltenarch-powermenu
+super + n
+	moltenarch-network
+super + t
+	moltenarch-theme menu
+super + shift + t
+	moltenarch-theme next
+super + F1
+	moltenarch-bspwm-keys
+super + shift + i
+	moltenarch-install-launcher
+
+# Applications
+super + e
+	thunar
+super + w
+	firefox
+super + g
+	geany
+super + l
+	moltenarch-lock
+
+# Screenshots
+Print
+	moltenarch-screenshot full
+shift + Print
+	moltenarch-screenshot area
+super + Print
+	moltenarch-screenshot window
+
+# Media keys
+XF86AudioRaiseVolume
+	moltenarch-volume up
+XF86AudioLowerVolume
+	moltenarch-volume down
+XF86AudioMute
+	moltenarch-volume mute
+XF86MonBrightnessUp
+	moltenarch-brightness up
+XF86MonBrightnessDown
+	moltenarch-brightness down
+XF86AudioPlay
+	playerctl play-pause
+
+# Notifications and keyboard layout
+super + shift + n
+	dunstctl history-pop
+super + ctrl + n
+	dunstctl close-all
+super + ctrl + space
+	moltenarch-layout-next
+
+# Windows
+super + q
+	bspc node -c
+super + f
+	bspc node -t ~fullscreen
+super + space
+	bspc node -t ~floating
+super + s
+	bspc desktop -l next
+super + {h,j,k,semicolon}
+	bspc node -f {west,south,north,east}
+super + {Left,Down,Up,Right}
+	bspc node -f {west,south,north,east}
+super + shift + {h,j,k,semicolon}
+	bspc node -s {west,south,north,east}
+super + shift + {Left,Down,Up,Right}
+	bspc node -s {west,south,north,east}
+super + ctrl + {h,j,k,semicolon}
+	bspc node -z {left -20 0,bottom 0 20,top 0 -20,right 20 0}
+super + minus
+	bspc node -g hidden
+super + plus
+	bspc node {,any}.hidden -g hidden=off
+
+# Desktops
+super + {1-8}
+	bspc desktop -f '^{1-8}'
+super + shift + {1-8}
+	bspc node -d '^{1-8}' --follow
+super + ctrl + {Left,Right}
+	bspc desktop -f {prev,next}.local
+
+# Session
+super + shift + c
+	bspc wm -r
+super + shift + q
+	bspc quit

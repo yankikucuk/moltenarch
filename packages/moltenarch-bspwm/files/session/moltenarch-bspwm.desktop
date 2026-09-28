@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=bspwm
+Comment=MoltenArch bspwm session
+Exec=moltenarch-bspwm-session
+Type=Application
+DesktopNames=bspwm
