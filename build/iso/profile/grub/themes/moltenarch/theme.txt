@@ -1,0 +1,71 @@
+# MoltenArch GRUB theme for the live ISO menu: dark base, pastel accent
+# (decision 13). Fonts are pf2 files generated from Roboto Mono by
+# build/iso/make-grub-fonts.sh and committed next to this file. Installed
+# systems boot with systemd-boot, so this theme only appears on the ISO.
+
+desktop-color: "#0e0e10"
+title-text: ""
+terminal-font: "RobotoMono Nerd Font Regular 16"
+terminal-box: "terminal_box_*.png"
+
++ label {
+    top = 18%
+    left = 0
+    width = 100%
+    align = "center"
+    color = "#f4f4f5"
+    font = "RobotoMono Nerd Font Bold 32"
+    text = "MoltenArch"
+}
+
++ label {
+    top = 18%+52
+    left = 0
+    width = 100%
+    align = "center"
+    color = "#f5b8c8"
+    font = "RobotoMono Nerd Font Regular 16"
+    text = "Make some wonders."
+}
+
++ boot_menu {
+    left = 25%
+    width = 50%
+    top = 38%
+    height = 40%
+    item_font = "RobotoMono Nerd Font Regular 16"
+    item_color = "#b4b4bc"
+    selected_item_color = "#0e0e10"
+    selected_item_font = "RobotoMono Nerd Font Bold 16"
+    item_height = 40
+    item_padding = 6
+    item_spacing = 8
+    selected_item_pixmap_style = "select_*.png"
+    icon_width = 0
+    icon_height = 0
+    item_icon_space = 0
+}
+
++ progress_bar {
+    id = "__timeout__"
+    left = 25%
+    width = 50%
+    top = 82%
+    height = 6
+    show_text = false
+    bar_style = "progress_bar_*.png"
+    highlight_style = "progress_highlight_*.png"
+}
+
+# The bar's pixmap frame makes it about 34 px tall whatever "height" says,
+# so the countdown sits well below it.
++ label {
+    top = 82%+44
+    left = 0
+    width = 100%
+    align = "center"
+    color = "#6f6f78"
+    font = "RobotoMono Nerd Font Regular 16"
+    id = "__timeout__"
+    text = "Booting in %d seconds"
+}

@@ -41,6 +41,7 @@ calls over SSH.
 | `airootfs/` | Files copied verbatim into the live root before packages are installed |
 | `airootfs/root/customize_airootfs.sh` | Runs in the chroot after installation: kernel file name, enabled services |
 | `grub/grub.cfg` | Boot menu; a serial-console entry exists for headless machines |
+| `grub/themes/moltenarch/` | Menu theme (`theme.txt`, Roboto Mono `pf2` fonts, pixmaps); binary assets are regenerated with `make-grub-theme-assets.sh` inside the VM |
 | `grub/loopback.cfg` | Booting the ISO file from another GRUB |
 
 ## What differs from a stock Arch profile
