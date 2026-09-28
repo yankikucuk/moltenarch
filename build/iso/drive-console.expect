@@ -52,7 +52,8 @@ expect {
 sleep $settle
 
 send "echo $command | base64 -d > /tmp/console-command.sh; clear; echo MOLTENARCH_BEGIN; bash /tmp/console-command.sh 2>&1; echo MOLTENARCH_END\r"
-set timeout 120
+# Commands may start heavy programs (Firefox) and wait for them.
+set timeout 400
 expect {
 	-re {MOLTENARCH_BEGIN[^\n]*\n(.*)MOLTENARCH_END} { puts $expect_out(1,string) }
 	timeout { puts stderr "command timed out"; exit 1 }
