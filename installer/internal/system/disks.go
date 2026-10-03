@@ -99,7 +99,9 @@ type lsblkDevice struct {
 // ListDisks returns the disks an installation may target: whole devices
 // that are not read-only and do not hold the running live system.
 func ListDisks(runner Runner) ([]Disk, error) {
-	output, err := runner.Run("lsblk", "--json", "--bytes", "--output", "PATH,SIZE,TYPE,MODEL,TRAN,RM,RO,FSTYPE,PARTTYPENAME,MOUNTPOINTS")
+	// --tree is explicit: lsblk nests partitions under their disk only when
+	// the NAME column is printed, and this output uses PATH instead.
+	output, err := runner.Run("lsblk", "--json", "--bytes", "--tree", "--output", "PATH,SIZE,TYPE,MODEL,TRAN,RM,RO,FSTYPE,PARTTYPENAME,MOUNTPOINTS")
 	if err != nil {
 		return nil, err
 	}
@@ -113,7 +115,7 @@ func ParseDisks(lsblkJSON string) ([]Disk, error) {
 		return nil, fmt.Errorf("parsing lsblk output: %w", err)
 	}
 	var disks []Disk
-	for _, device := range parsed.BlockDevices {
+	for _, device := range nestPartitions(parsed.BlockDevices) {
 		if device.Type != "disk" || device.ReadOnly || device.Size == 0 {
 			continue
 		}
@@ -143,6 +145,25 @@ func ParseDisks(lsblkJSON string) ([]Disk, error) {
 		disks = append(disks, disk)
 	}
 	return disks, nil
+}
+
+// nestPartitions accepts both shapes lsblk can print: a tree (partitions as
+// children of their disk) and a flat list (every device at the top level,
+// as lsblk prints without --tree when the NAME column is absent). Flat
+// partitions are attached to the last disk whose path prefixes theirs.
+func nestPartitions(devices []lsblkDevice) []lsblkDevice {
+	var nested []lsblkDevice
+	for _, device := range devices {
+		if device.Type == "part" && len(nested) > 0 {
+			parent := &nested[len(nested)-1]
+			if parent.Type == "disk" && strings.HasPrefix(device.Path, parent.Path) {
+				parent.Children = append(parent.Children, device)
+				continue
+			}
+		}
+		nested = append(nested, device)
+	}
+	return nested
 }
 
 // holdsLiveSystem reports whether the device or one of its partitions is
