@@ -43,15 +43,25 @@
     "CURSOR_SIZE": "24"
   },
   "themes": [
-    { "name": "rose",     "display": "Rose",     "accent": "#f5b8c8", "accent_alt": "#f9d5de", "accent_dim": "#3a2a30" },
-    { "name": "mint",     "display": "Mint",     "accent": "#b5ead7", "accent_alt": "#d6f5ea", "accent_dim": "#22332d" },
-    { "name": "lavender", "display": "Lavender", "accent": "#c9b8f5", "accent_alt": "#e1d6fa", "accent_dim": "#2d2838" },
-    { "name": "peach",    "display": "Peach",    "accent": "#ffd6a5", "accent_alt": "#ffe6c7", "accent_dim": "#3a3026" },
-    { "name": "sky",      "display": "Sky",      "accent": "#a8d8f0", "accent_alt": "#cbe8f7", "accent_dim": "#243036" },
-    { "name": "lemon",    "display": "Lemon",    "accent": "#fdf2a8", "accent_alt": "#fef8cf", "accent_dim": "#383626" },
-    { "name": "coral",    "display": "Coral",    "accent": "#ffb3a7", "accent_alt": "#ffd0c8", "accent_dim": "#3a2b28" },
-    { "name": "lilac",    "display": "Lilac",    "accent": "#e0bbf0", "accent_alt": "#eed7f7", "accent_dim": "#342b38" },
-    { "name": "sage",     "display": "Sage",     "accent": "#c8e0b8", "accent_alt": "#dfeed5", "accent_dim": "#2c3328" },
-    { "name": "sand",     "display": "Sand",     "accent": "#eddcbf", "accent_alt": "#f5ebd9", "accent_dim": "#36322a" }
+    { "name": "rose",      "display": "Rose",      "accent": "#f5b8c8", "accent_alt": "#f9d5de", "accent_dim": "#3a2a30" },
+    { "name": "mint",      "display": "Mint",      "accent": "#b5ead7", "accent_alt": "#d6f5ea", "accent_dim": "#22332d" },
+    { "name": "lavender",  "display": "Lavender",  "accent": "#c9b8f5", "accent_alt": "#e1d6fa", "accent_dim": "#2d2838" },
+    { "name": "peach",     "display": "Peach",     "accent": "#ffd6a5", "accent_alt": "#ffe6c7", "accent_dim": "#3a3026" },
+    { "name": "sky",       "display": "Sky",       "accent": "#a8d8f0", "accent_alt": "#cbe8f7", "accent_dim": "#243036" },
+    { "name": "lemon",     "display": "Lemon",     "accent": "#fdf2a8", "accent_alt": "#fef8cf", "accent_dim": "#383626" },
+    { "name": "coral",     "display": "Coral",     "accent": "#ffb3a7", "accent_alt": "#ffd0c8", "accent_dim": "#3a2b28" },
+    { "name": "lilac",     "display": "Lilac",     "accent": "#e0bbf0", "accent_alt": "#eed7f7", "accent_dim": "#342b38" },
+    { "name": "sage",      "display": "Sage",      "accent": "#c8e0b8", "accent_alt": "#dfeed5", "accent_dim": "#2c3328" },
+    { "name": "sand",      "display": "Sand",      "accent": "#eddcbf", "accent_alt": "#f5ebd9", "accent_dim": "#36322a" },
+    { "name": "aqua",      "display": "Aqua",      "accent": "#b2ecec", "accent_alt": "#d1f4f4", "accent_dim": "#2c3638" },
+    { "name": "teal",      "display": "Teal",      "accent": "#a8dcd4", "accent_alt": "#cbeae5", "accent_dim": "#2a3333" },
+    { "name": "pistachio", "display": "Pistachio", "accent": "#d6edb0", "accent_alt": "#e6f4d0", "accent_dim": "#32362d" },
+    { "name": "honey",     "display": "Honey",     "accent": "#f5d78e", "accent_alt": "#f9e7bb", "accent_dim": "#383227" },
+    { "name": "mauve",     "display": "Mauve",     "accent": "#d9b8d9", "accent_alt": "#e8d4e8", "accent_dim": "#332d34" },
+    { "name": "orchid",    "display": "Orchid",    "accent": "#efb8e6", "accent_alt": "#f5d4f0", "accent_dim": "#362d37" },
+    { "name": "periwinkle", "display": "Periwinkle", "accent": "#b8c4f5", "accent_alt": "#d4dcf9", "accent_dim": "#2d2f39" },
+    { "name": "slate",     "display": "Slate",     "accent": "#c0c8d8", "accent_alt": "#d9dee8", "accent_dim": "#2e2f34" },
+    { "name": "moss",      "display": "Moss",      "accent": "#b8cc9c", "accent_alt": "#d4e0c4", "accent_dim": "#2d3029" },
+    { "name": "cocoa",     "display": "Cocoa",     "accent": "#d8bfb0", "accent_alt": "#e8d9d0", "accent_dim": "#322e2d" }
   ]
 }
