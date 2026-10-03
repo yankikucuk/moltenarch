@@ -17,6 +17,7 @@ Status: early development. Nothing is released yet.
 | ![Boot menu](docs/screenshots/grub-menu.jpg) | ![Boot splash](docs/screenshots/boot-splash.jpg) |
 | ![Login screen](docs/screenshots/login.jpg) | ![Lock screen](docs/screenshots/lock.jpg) |
 | ![Welcome window](docs/screenshots/welcome.jpg) | ![Firefox, themed](docs/screenshots/firefox.jpg) |
+| ![i3 edition, Honey theme](docs/screenshots/i3-honey.jpg) | ![Installed system, Teal carried over from the live session](docs/screenshots/installed-login.jpg) |
 
 Every image comes from the automated QEMU tests in `build/iso/`.
 
