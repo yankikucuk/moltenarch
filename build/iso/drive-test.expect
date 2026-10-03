@@ -61,9 +61,10 @@ expect {
 	"CHECK_NET=0" { fail "no DHCP address" }
 	timeout { fail "network check" }
 }
-send "echo CHECK_PKGS=\$(pacman -Q | wc -l)\r"
+# The _END marker stops the match from firing on a partial number.
+send "echo CHECK_PKGS=\$(pacman -Q | wc -l)_END\r"
 expect {
-	-re {CHECK_PKGS=(\d+)} { pass "$expect_out(1,string) packages installed" }
+	-re {CHECK_PKGS=(\d+)_END} { pass "$expect_out(1,string) packages installed" }
 	timeout { fail "package count" }
 }
 

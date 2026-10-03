@@ -3,9 +3,15 @@
 # the serial console onto a blank virtual disk, then boots that disk alone
 # and takes a screenshot of the installed system's login screen.
 #
-# Usage: test-install.sh [iso file] [--encrypt]
+# Usage: test-install.sh [iso file] [--encrypt] [--reuse]
 #   --encrypt installs with LUKS2 and types the passphrase into the Plymouth
 #   prompt on the second boot through the QEMU monitor.
+#   --reuse partitions the disk first (EFI, a data partition, a root
+#   partition) and installs with "use existing partitions"; the data
+#   partition must survive untouched.
+# The driver also applies the Teal theme in the live session before
+# installing, so the installed login screen proves that the live choice
+# carries over to the greeter and the boot splash.
 # Outputs: out/test/install-test.log (console transcript) and
 #          out/test/install-screenshot.png (the installed system after boot).
 # Exit code 0 means the installer reported success and the installed disk
@@ -20,9 +26,11 @@ source "$ISO_DIR/../vm/vm.conf.sh"
 
 ISO_FILE=""
 ENCRYPT=false
+REUSE=false
 for argument in "$@"; do
 	case "$argument" in
 		--encrypt) ENCRYPT=true ;;
+		--reuse) REUSE=true ;;
 		*) ISO_FILE="$argument" ;;
 	esac
 done
@@ -77,7 +85,10 @@ install_qemu_pid=$!
 trap 'kill "$install_qemu_pid" 2>/dev/null || true' EXIT
 for _ in $(seq 1 50); do [ -S "$SERIAL_SOCKET" ] && break; sleep 0.2; done
 [ -S "$SERIAL_SOCKET" ] || die "QEMU did not open the serial socket"
-python3 "$ISO_DIR/drive-install.py" "$LOG" "$SERIAL_SOCKET" "$([ "$ENCRYPT" = true ] && echo --encrypt)"
+driver_options=()
+[ "$ENCRYPT" = true ] && driver_options+=(--encrypt)
+[ "$REUSE" = true ] && driver_options+=(--reuse)
+python3 "$ISO_DIR/drive-install.py" "$LOG" "$SERIAL_SOCKET" "${driver_options[@]}"
 wait "$install_qemu_pid" || true
 trap - EXIT
 
