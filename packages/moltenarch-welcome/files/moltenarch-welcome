@@ -140,10 +140,11 @@ class WelcomeWindow(Adw.ApplicationWindow):
         return group
 
     def build_theme_group(self) -> Gtk.Widget:
-        group = Adw.PreferencesGroup(title="Theme", description="One dark base, ten pastel accents. Changes apply immediately.")
+        themes = list_themes()
+        group = Adw.PreferencesGroup(title="Theme", description=f"One dark base, {len(themes)} pastel accents. Changes apply immediately.")
         flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=5, min_children_per_line=2,
                            column_spacing=8, row_spacing=8, homogeneous=True)
-        for name in list_themes():
+        for name in themes:
             values = read_theme(name)
             button = Gtk.ToggleButton()
             button.add_css_class("theme-button")
@@ -163,7 +164,23 @@ class WelcomeWindow(Adw.ApplicationWindow):
             self.theme_buttons[name] = button
             flow.append(button)
         group.add(flow)
-        return group
+        # The greeter and the boot splash run before login, so they follow a
+        # theme only when asked; the command needs root and rebuilds the
+        # initramfs, hence a terminal with sudo. A preferences group lists
+        # rows above other children, so the row gets a group of its own
+        # below the swatches.
+        row = Adw.ActionRow(title="Login and boot screens", subtitle="Use the selected theme there too (asks for your password)")
+        button = Gtk.Button(label="Apply", valign=Gtk.Align.CENTER)
+        button.connect("clicked", lambda _b: launch(["kitty", "--title", "Login and boot screens", "-e", "bash", "-c",
+                                                     f"sudo moltenarch-system-theme {self.current}; echo; read -rp 'Press Enter to close'"]))
+        row.add_suffix(button)
+        row.set_activatable_widget(button)
+        system_group = Adw.PreferencesGroup(margin_top=12)
+        system_group.add(row)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        box.append(group)
+        box.append(system_group)
+        return box
 
     def build_tools_group(self) -> Gtk.Widget:
         group = Adw.PreferencesGroup(title="Everyday tools")
