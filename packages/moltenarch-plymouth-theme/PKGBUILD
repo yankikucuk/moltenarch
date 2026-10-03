@@ -35,4 +35,7 @@ package() {
 	local theme="$pkgdir/usr/share/plymouth/themes/moltenarch"
 	install -d "$theme"
 	install -m644 "$srcdir/moltenarch.plymouth" "$srcdir/moltenarch.script" "$srcdir/wordmark.png" "$srcdir/bar-track.svg.png" "$srcdir/bar-fill.svg.png" "$theme/"
+	# SVG sources stay with the theme: moltenarch-system-theme re-renders
+	# them with another accent when the system theme changes.
+	install -m644 "$srcdir/wordmark.svg" "$srcdir/bar-fill.svg" "$theme/"
 }

@@ -1,8 +1,10 @@
 # Themes
 
 Every theme shares the same dark base (near-black background, white text)
-and changes only the pastel accent: Rose, Mint, Lavender, Peach, Sky, Lemon,
-Coral, Lilac, Sage and Sand. A theme sets the accent everywhere at once:
+and changes only the pastel accent. Twenty ship with MoltenArch: Rose, Mint,
+Lavender, Peach, Sky, Lemon, Coral, Lilac, Sage, Sand, Aqua, Teal,
+Pistachio, Honey, Mauve, Orchid, Periwinkle, Slate, Moss and Cocoa; more
+come from your own pictures (below). A theme sets the accent everywhere at once:
 window borders, the bar, the launcher and menus, terminal colours,
 notifications, GTK applications, the lock screen and the wallpaper. The
 typeface is Roboto Mono (its Nerd Font build) system-wide.
@@ -18,6 +20,15 @@ typeface is Roboto Mono (its Nerd Font build) system-wide.
 Changes apply immediately to the running session. Terminals already open
 keep their colours until reopened.
 
+## Login screen and boot splash
+
+Both run before you log in, so they do not follow your theme by themselves.
+The installer gives them the theme that was active in the live session. To
+change them later, use the *Login and boot screens* row in the welcome
+window or run `sudo moltenarch-system-theme <name>`; it rebuilds the
+initramfs because the splash lives inside it, so it takes a moment. The
+choice survives package upgrades.
+
 ## What a theme is
 
 A theme is one file, `/usr/share/moltenarch/themes/<name>/theme.conf`,
@@ -29,10 +40,13 @@ configuration files, which a theme change never touches.
 
 ## Adding a theme
 
-1. Copy an existing directory under `/usr/share/moltenarch/themes/` (or
-   `~/.local/share/moltenarch/themes/` is not read; themes are system-wide)
-   and edit the accent colours and the wallpaper path.
-2. `moltenarch-theme apply <name>`.
+- From a picture: `moltenarch-theme-from-image photo.jpg [name]` takes the
+  dominant colour as the accent, uses the picture as wallpaper and applies
+  the result. Such themes live in `~/.local/share/moltenarch/themes/`.
+- By hand: copy a directory from `/usr/share/moltenarch/themes/` into
+  `~/.local/share/moltenarch/themes/`, edit the accent colours and the
+  wallpaper path, then `moltenarch-theme apply <name>`. A user theme with
+  the same name as a packaged one wins.
 
 In the source repository, themes and wallpapers are generated from
 `artwork/palette/palette.json`; add an entry there and run both generators.

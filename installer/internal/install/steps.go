@@ -12,7 +12,11 @@ import (
 
 // Default locations on the live system.
 const (
-	DefaultLiveRoot   = "/run/archiso/airootfs"
+	DefaultLiveRoot = "/run/archiso/airootfs"
+	// LiveThemeFile holds the name of the theme the live user applied last.
+	LiveThemeFile = "/home/liveuser/.config/moltenarch/current-theme"
+	// DefaultTheme is used when the live choice is unknown or not packaged.
+	DefaultTheme      = "rose"
 	DefaultLiveKernel = "/run/archiso/bootmnt/moltenarch/boot/aarch64/vmlinuz-linux-aarch64"
 	DefaultTarget     = "/mnt/moltenarch"
 )
@@ -64,7 +68,11 @@ func (i *Installer) Run() error {
 		i.WriteFile = os.WriteFile
 	}
 	if err := i.Plan.Validate(); err != nil {
-		return err
+		// Reported like a failed step, otherwise the progress screen would
+		// wait forever for an event that never comes.
+		wrapped := fmt.Errorf("checking the plan: %w", err)
+		i.report(Progress{Step: "Checking the plan", Err: wrapped})
+		return wrapped
 	}
 
 	steps := []step{
@@ -341,9 +349,28 @@ func (i *Installer) configure() error {
 	if err := i.chroot("pacman-key", "--populate", "archlinuxarm", "moltenarch"); err != nil {
 		return err
 	}
-	// Bring the first user's home to the MoltenArch defaults with the
-	// current theme rendered, so the first login shows a finished desktop.
-	return i.chroot("sudo", "-u", plan.Username, "-H", "bash", "-c", "cd ~ && moltenarch-theme apply \"$(moltenarch-theme current)\" >/dev/null 2>&1 || true")
+	// The theme chosen in the live session carries over: the first user's
+	// home gets it rendered, and the login screen and boot splash follow it
+	// (the initramfs step that embeds the splash comes next).
+	theme := i.liveTheme()
+	if err := i.chroot("sudo", "-u", plan.Username, "-H", "bash", "-c", "cd ~ && moltenarch-theme apply "+theme+" >/dev/null 2>&1 || true"); err != nil {
+		return err
+	}
+	return i.chroot("moltenarch-system-theme", "--no-initramfs", theme)
+}
+
+// liveTheme is the theme the live user picked before installing, when it is
+// one of the packaged themes; a theme made from a picture lives only in the
+// live user's home, so the default is used instead.
+func (i *Installer) liveTheme() string {
+	name := DefaultTheme
+	if chosen, err := os.ReadFile(LiveThemeFile); err == nil {
+		candidate := strings.TrimSpace(string(chosen))
+		if _, err := os.Stat(filepath.Join(i.Target, "usr/share/moltenarch/themes", candidate, "theme.conf")); err == nil && candidate != "" {
+			name = candidate
+		}
+	}
+	return name
 }
 
 func (i *Installer) kernelVersion() (string, error) {

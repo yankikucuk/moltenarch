@@ -1,0 +1,173 @@
+#!/usr/bin/env bash
+# moltenarch-system-theme: make the login screen and the boot splash follow
+# a theme. Both run before any user is logged in, so they cannot read a
+# user's configuration; this command (run as root) writes their colours.
+#
+# Usage:
+#   moltenarch-system-theme <name>            use the theme <name>
+#   moltenarch-system-theme --reapply         repeat the last choice (pacman hook)
+#   moltenarch-system-theme --no-initramfs <name>
+#                                             skip the initramfs rebuild (the
+#                                             installer rebuilds it afterwards)
+#
+# What it does:
+#   - SDDM: writes theme.conf.user next to the MoltenArch greeter theme with
+#     the accent and the wallpaper (SDDM reads that file over theme.conf).
+#   - Plymouth: re-renders the wordmark and the progress bar in the accent,
+#     sets the passphrase dot colour in the script and rebuilds the
+#     initramfs, which carries the splash.
+#   - Remembers the choice in /etc/moltenarch/system-theme so the pacman
+#     hook can re-apply it after the greeter or splash package is upgraded.
+#
+# <name> is looked up in /usr/share/moltenarch/themes and, when run through
+# sudo, in the calling user's ~/.local/share/moltenarch/themes (themes made
+# by moltenarch-theme-from-image). A wallpaper from a user theme is copied
+# to /var/lib/moltenarch so the greeter can read it.
+
+set -euo pipefail
+
+SYSTEM_THEMES_DIR="/usr/share/moltenarch/themes"
+STATE_DIR="/etc/moltenarch"
+STATE_FILE="$STATE_DIR/system-theme"
+GREETER_WALLPAPER_DIR="/var/lib/moltenarch"
+SDDM_THEME_DIR="/usr/share/sddm/themes/moltenarch"
+PLYMOUTH_THEME_DIR="/usr/share/plymouth/themes/moltenarch"
+DEFAULT_ACCENT="#f5b8c8"
+
+die() {
+	printf 'moltenarch-system-theme: %s\n' "$*" >&2
+	exit 1
+}
+
+usage() {
+	sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+}
+
+# Prints the theme.conf path for a name: system theme first, then the
+# calling user's own themes.
+theme_file() {
+	local name="$1" user_home
+	if [[ -f "$SYSTEM_THEMES_DIR/$name/theme.conf" ]]; then
+		printf '%s\n' "$SYSTEM_THEMES_DIR/$name/theme.conf"
+		return
+	fi
+	if [[ -n "${SUDO_USER:-}" ]]; then
+		user_home="$(getent passwd "$SUDO_USER" | cut -d: -f6)"
+		if [[ -n "$user_home" && -f "$user_home/.local/share/moltenarch/themes/$name/theme.conf" ]]; then
+			printf '%s\n' "$user_home/.local/share/moltenarch/themes/$name/theme.conf"
+			return
+		fi
+	fi
+	return 1
+}
+
+# Loads KEY=value lines of a theme file into the THEME associative array.
+declare -A THEME
+load_theme() {
+	local key value
+	while IFS='=' read -r key value; do
+		[[ -z "$key" || "$key" == \#* ]] && continue
+		THEME[$key]="$value"
+	done <"$1"
+}
+
+# Sets ACCENT_RED, ACCENT_GREEN and ACCENT_BLUE (0..1 with three decimals,
+# as the Plymouth script language wants them) from a #rrggbb colour. Pure
+# bash arithmetic in thousandths, so no awk or bc is needed.
+accent_components() {
+	local hex="${1#\#}"
+	ACCENT_RED="$(channel_fraction "${hex:0:2}")"
+	ACCENT_GREEN="$(channel_fraction "${hex:2:2}")"
+	ACCENT_BLUE="$(channel_fraction "${hex:4:2}")"
+}
+
+channel_fraction() {
+	local thousandths=$(( (16#$1 * 1000 + 127) / 255 ))
+	printf '%d.%03d' $((thousandths / 1000)) $((thousandths % 1000))
+}
+
+# The greeter needs a wallpaper it can read as the sddm user; system
+# wallpapers qualify, a user theme's wallpaper is copied first.
+greeter_wallpaper() {
+	local wallpaper="${THEME[WALLPAPER]:-}"
+	if [[ -z "$wallpaper" || ! -f "$wallpaper" ]]; then
+		return
+	fi
+	if [[ "$wallpaper" == /usr/share/* ]]; then
+		printf '%s\n' "$wallpaper"
+		return
+	fi
+	install -d -m 755 "$GREETER_WALLPAPER_DIR"
+	install -m 644 "$wallpaper" "$GREETER_WALLPAPER_DIR/greeter-wallpaper.png"
+	printf '%s\n' "$GREETER_WALLPAPER_DIR/greeter-wallpaper.png"
+}
+
+apply_sddm() {
+	[[ -d "$SDDM_THEME_DIR" ]] || return 0
+	local wallpaper
+	wallpaper="$(greeter_wallpaper)"
+	{
+		echo "# Written by moltenarch-system-theme; overrides theme.conf."
+		echo "[General]"
+		echo "accent=${THEME[ACCENT]:-$DEFAULT_ACCENT}"
+		echo "accentAlt=${THEME[ACCENT_ALT]:-${THEME[ACCENT]:-$DEFAULT_ACCENT}}"
+		[[ -n "$wallpaper" ]] && echo "background=$wallpaper"
+	} >"$SDDM_THEME_DIR/theme.conf.user"
+	chmod 644 "$SDDM_THEME_DIR/theme.conf.user"
+	echo "login screen: accent ${THEME[ACCENT]:-$DEFAULT_ACCENT}"
+}
+
+apply_plymouth() {
+	[[ -d "$PLYMOUTH_THEME_DIR" ]] || return 0
+	local accent="${THEME[ACCENT]:-$DEFAULT_ACCENT}" svg
+	# The SVG sources ship with the theme with the default accent inside;
+	# every recolour starts from them, so repeated runs do not drift.
+	for svg in wordmark bar-fill; do
+		[[ -f "$PLYMOUTH_THEME_DIR/$svg.svg" ]] || continue
+		command -v rsvg-convert >/dev/null || { echo "rsvg-convert missing, splash images kept" >&2; break; }
+		if [[ "$svg" == wordmark ]]; then
+			sed "s/$DEFAULT_ACCENT/$accent/g" "$PLYMOUTH_THEME_DIR/$svg.svg" |
+				rsvg-convert --width 720 --height 160 --format png --output "$PLYMOUTH_THEME_DIR/wordmark.png"
+		else
+			sed "s/$DEFAULT_ACCENT/$accent/g" "$PLYMOUTH_THEME_DIR/$svg.svg" |
+				rsvg-convert --format png --output "$PLYMOUTH_THEME_DIR/bar-fill.svg.png"
+		fi
+	done
+	accent_components "$accent"
+	sed -i -E \
+		-e "s/^accent_red = .*;/accent_red = $ACCENT_RED;/" \
+		-e "s/^accent_green = .*;/accent_green = $ACCENT_GREEN;/" \
+		-e "s/^accent_blue = .*;/accent_blue = $ACCENT_BLUE;/" \
+		"$PLYMOUTH_THEME_DIR/moltenarch.script"
+	echo "boot splash: accent $accent"
+	if [[ "$REBUILD_INITRAMFS" == true ]] && command -v mkinitcpio >/dev/null; then
+		echo "rebuilding the initramfs (the splash lives inside it)..."
+		mkinitcpio -P >/dev/null
+	fi
+}
+
+REBUILD_INITRAMFS=true
+NAME=""
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+		--no-initramfs) REBUILD_INITRAMFS=false ;;
+		--reapply)
+			[[ -f "$STATE_FILE" ]] || exit 0
+			NAME="$(<"$STATE_FILE")"
+			;;
+		-h|--help) usage; exit 0 ;;
+		-*) die "unknown option $1" ;;
+		*) NAME="$1" ;;
+	esac
+	shift
+done
+[[ -n "$NAME" ]] || { usage; exit 1; }
+[[ "$(id -u)" -eq 0 ]] || die "run as root (sudo moltenarch-system-theme $NAME)"
+
+FILE="$(theme_file "$NAME")" || die "no theme named '$NAME'"
+load_theme "$FILE"
+apply_sddm
+apply_plymouth
+install -d -m 755 "$STATE_DIR"
+printf '%s\n' "$NAME" >"$STATE_FILE"
+echo "login and boot screens now use the $NAME theme"

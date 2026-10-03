@@ -1,0 +1,15 @@
+# Re-applies the theme chosen for the login screen and the boot splash
+# (moltenarch-system-theme) after the greeter or splash package is upgraded,
+# since an upgrade restores their default images and colours. Does nothing
+# when no system theme was ever chosen.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/share/sddm/themes/moltenarch/theme.conf
+Target = usr/share/plymouth/themes/moltenarch/moltenarch.script
+
+[Action]
+Description = Re-applying the MoltenArch login and boot screen theme...
+When = PostTransaction
+Exec = /usr/bin/moltenarch-system-theme --reapply

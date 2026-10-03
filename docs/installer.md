@@ -32,6 +32,12 @@ no network is needed:
 Every command is logged to `/var/log/moltenarch-install.log` on the live
 system and copied into the installed system.
 
+The theme applied in the live session carries over: the first user's home is
+rendered with it and `moltenarch-system-theme` makes the login screen and
+the boot splash follow it before the initramfs is built. A theme made from a
+picture exists only in the live user's home, so the default (Rose) is used
+in that case.
+
 ## User interface
 
 A single full-screen bubbletea program that walks through steps:

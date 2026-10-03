@@ -13,7 +13,7 @@ url="https://github.com/yankikucuk/moltenarch"
 license=('GPL-3.0-or-later')
 depends=(
 	'bash' 'rofi' 'fuzzel' 'dunst' 'kitty' 'alacritty' 'libnotify' 'jq'
-	'python-pillow' 'swappy'
+	'python-pillow' 'swappy' 'librsvg'
 	'pamixer' 'brightnessctl' 'networkmanager' 'playerctl'
 	'xdg-user-dirs' 'xdg-utils'
 	'ttf-roboto-mono-nerd' 'ttf-nerd-fonts-symbols' 'noto-fonts' 'noto-fonts-emoji'
@@ -61,6 +61,8 @@ package() {
 	# (the file itself belongs to the bash package).
 	install -Dm644 "$srcdir/shell/bashrc" "$share/shell/bashrc"
 	install -Dm644 "$srcdir/hooks-pacman/90-moltenarch-skel-bashrc.hook" "$pkgdir/usr/share/libalpm/hooks/90-moltenarch-skel-bashrc.hook"
+	# Re-applies the login and boot screen theme after those packages upgrade.
+	install -Dm644 "$srcdir/hooks-pacman/91-moltenarch-system-theme.hook" "$pkgdir/usr/share/libalpm/hooks/91-moltenarch-system-theme.hook"
 
 	# User-facing commands.
 	install -d "$pkgdir/usr/bin"

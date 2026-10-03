@@ -3,8 +3,16 @@
 // Black background, the wordmark centred, a thin progress bar in the pastel
 // accent below it, status messages under the bar and a password prompt for
 // encrypted disks. Colours follow the palette (decision 13). The bar images
-// are rendered from bar-track.svg and bar-fill.svg at package build time;
-// the script language has no rectangle primitive.
+// are rendered from bar-track.svg and bar-fill.svg at package build time
+// (the script language has no rectangle primitive) and again by
+// moltenarch-system-theme when another accent is chosen.
+
+// Accent used for the passphrase dots. moltenarch-system-theme rewrites
+// these three lines (and re-renders the images) when a system theme is
+// chosen, so keep each on its own line.
+accent_red = 0.961;
+accent_green = 0.722;
+accent_blue = 0.784;
 
 Window.SetBackgroundTopColor(0.055, 0.055, 0.063);
 Window.SetBackgroundBottomColor(0.055, 0.055, 0.063);
@@ -72,7 +80,7 @@ fun display_password_callback(prompt_text, bullets) {
         dots_text = dots_text + "* ";
         index = index + 1;
     }
-    dots = Image.Text(dots_text, 0.961, 0.722, 0.784);
+    dots = Image.Text(dots_text, accent_red, accent_green, accent_blue);
     dots_sprite.SetImage(dots);
     dots_sprite.SetX(screen_width / 2 - dots.GetWidth() / 2);
 }
