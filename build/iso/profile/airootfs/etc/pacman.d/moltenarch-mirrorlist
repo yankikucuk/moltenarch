@@ -1,0 +1,9 @@
+# Servers of the [moltenarch] package repository, tried in order.
+#
+# The first entry is the snapshot of the repository that the ISO carries and
+# the installer copies along; it never goes away, so the MoltenArch packages
+# can be reinstalled without a network. A public mirror goes above it once
+# one is published (see docs/release.md); it will carry newer packages.
+#
+#Server = https://example.invalid/moltenarch/$arch
+Server = file:///var/lib/moltenarch/repo

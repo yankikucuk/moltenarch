@@ -12,7 +12,9 @@ iso_name="moltenarch"
 iso_label="MOLTENARCH_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
 iso_publisher="MoltenArch <https://github.com/yankikucuk/moltenarch>"
 iso_application="MoltenArch Live"
-iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
+# Development builds are dated; a release sets MOLTENARCH_VERSION (see
+# build/release/make-release.sh) so the ISO name carries the release number.
+iso_version="${MOLTENARCH_VERSION:-$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)}"
 install_dir="moltenarch"
 # Arch Linux ARM: mkarchiso would otherwise default to the host architecture.
 arch="aarch64"

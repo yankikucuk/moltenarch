@@ -29,7 +29,8 @@ rsync -az --delete \
 	-e "ssh $SSH_COMMON_OPTIONS -p $VM_SSH_PORT" "$REPO_ROOT/" "root@localhost:$GUEST_REPO/"
 
 log "building (this takes several minutes; output follows)"
-"$VM_DIR/ssh-build-vm.sh" "bash $GUEST_REPO/build/iso/build-iso.sh $GUEST_REPO/build/iso/profile $GUEST_REPO/build/iso/out"
+# MOLTENARCH_VERSION (set by make-release.sh) names the ISO after the release.
+"$VM_DIR/ssh-build-vm.sh" "MOLTENARCH_VERSION='${MOLTENARCH_VERSION:-}' bash $GUEST_REPO/build/iso/build-iso.sh $GUEST_REPO/build/iso/profile $GUEST_REPO/build/iso/out"
 
 log "fetching ISO"
 mkdir -p "$OUTPUT_DIR"
