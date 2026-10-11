@@ -190,7 +190,19 @@ git tag --sign --local-user "$RELEASE_SIGNING_KEY" -m "MoltenArch $VERSION" "$TA
 git push origin "$TAG"
 log "creating the draft release on $GITHUB_REPOSITORY"
 gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "MoltenArch $VERSION" \
-	--notes-file "$OUTPUT_DIR/RELEASE_NOTES.md" \
-	"$OUTPUT_DIR/$ISO_NAME" "$OUTPUT_DIR/$ISO_NAME.sig" "$OUTPUT_DIR/SHA256SUMS" "$OUTPUT_DIR/SHA256SUMS.sig" \
-	"$OUTPUT_DIR/PACKAGES.txt" "$OUTPUT_DIR/TEST_REPORT.md"
-log "draft release created; review it on GitHub before publishing"
+	--notes-file "$OUTPUT_DIR/RELEASE_NOTES.md"
+# Assets go up one by one with retries: the ISO is large and GitHub's
+# upload endpoint has timed out on inactivity before.
+for asset in "$ISO_NAME" "$ISO_NAME.sig" SHA256SUMS SHA256SUMS.sig PACKAGES.txt TEST_REPORT.md; do
+	uploaded=false
+	for attempt in 1 2 3; do
+		if gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "$OUTPUT_DIR/$asset"; then
+			uploaded=true
+			break
+		fi
+		log "upload of $asset failed (attempt $attempt), retrying"
+		sleep 15
+	done
+	[[ "$uploaded" = true ]] || die "could not upload $asset; the draft release exists, upload it by hand with gh release upload"
+done
+log "draft release created with its assets; review it on GitHub before publishing"
