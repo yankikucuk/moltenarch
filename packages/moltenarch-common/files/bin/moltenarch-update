@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# System update in one step: shows what is pending, runs pacman -Syu, renders
+# the current theme again (templates may have changed) and says when a
+# restart is needed because the kernel changed. Bound to Super+U (in a
+# terminal); the bar's updates module shows the pending count and a restart
+# hint, and opens this on click.
+#
+# Usage: moltenarch-update [run|status|check|refresh]
+#   run       the interactive update (default; meant for a terminal)
+#   status    one line for the bar: "󰚰 N" pending, "󰑓 restart" after a
+#             kernel update, nothing when up to date; served from a cache
+#             the bar refreshes every half hour
+#   check     print the pending updates (checkupdates) and refresh the cache
+#   refresh   refresh the cache quietly
+
+set -uo pipefail
+
+CACHE_DIR="${XDG_RUNTIME_DIR:-/tmp}/moltenarch"
+CACHE_FILE="$CACHE_DIR/updates"
+KERNEL_PACKAGE="linux-aarch64"
+
+refresh_cache() {
+	install -d "$CACHE_DIR"
+	# checkupdates exits 2 when nothing is pending and 1 on errors (offline).
+	local output
+	if output="$(checkupdates 2>/dev/null)"; then
+		printf '%s\n' "$output" >"$CACHE_FILE"
+	elif [[ $? -eq 2 ]]; then
+		: >"$CACHE_FILE"
+	fi
+}
+
+pending_count() {
+	[[ -f "$CACHE_FILE" ]] || { echo 0; return; }
+	grep -c . "$CACHE_FILE" || true
+}
+
+# The running kernel carries the package version in its release string
+# ("7.2.9-1-aarch64-ARCH" for linux-aarch64 7.2.9-1).
+restart_needed() {
+	local installed running
+	installed="$(pacman -Q "$KERNEL_PACKAGE" 2>/dev/null | awk '{print $2}')"
+	running="$(uname -r)"
+	[[ -n "$installed" && "$running" != "$installed"* ]]
+}
+
+status() {
+	local count
+	count="$(pending_count)"
+	if restart_needed; then
+		echo "󰑓 restart"
+	elif [[ "$count" -gt 0 ]]; then
+		echo "󰚰 $count"
+	fi
+}
+
+run_update() {
+	echo "Checking for updates..."
+	refresh_cache
+	local count
+	count="$(pending_count)"
+	if [[ "$count" -eq 0 ]]; then
+		echo "The system is up to date."
+	else
+		echo
+		echo "$count package(s) to update:"
+		sed 's/^/  /' "$CACHE_FILE"
+		echo
+		read -rp "Press Enter to update, Ctrl+C to stop. "
+		sudo pacman -Syu || { echo "pacman failed; nothing else was done."; exit 1; }
+		# Templates and hooks may have changed with the packages.
+		moltenarch-theme apply "$(moltenarch-theme current)" >/dev/null 2>&1 || true
+		refresh_cache
+	fi
+	if restart_needed; then
+		echo
+		echo "A new kernel is installed; restart to use it."
+		notify-send -a MoltenArch -i system-reboot "Restart recommended" "A new kernel is installed." 2>/dev/null || true
+	fi
+}
+
+case "${1:-run}" in
+	run) run_update ;;
+	status) status ;;
+	check) refresh_cache; cat "$CACHE_FILE" 2>/dev/null ;;
+	refresh) refresh_cache ;;
+	-h|--help) sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+	*) echo "usage: moltenarch-update [run|status|check|refresh]" >&2; exit 1 ;;
+esac
