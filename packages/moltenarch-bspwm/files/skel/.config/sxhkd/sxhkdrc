@@ -26,6 +26,19 @@ super + shift + a
 
 super + m
 	moltenarch-bar menu
+
+# Drop-down terminal, layout presets, update, power
+super + grave
+	moltenarch-scratchpad
+
+super + shift + d
+	moltenarch-preset menu
+
+super + u
+	kitty --title "MoltenArch update" -e moltenarch-update
+
+super + shift + x
+	moltenarch-power menu
 super + t
 	moltenarch-theme menu
 super + shift + t

@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Drop-down terminal: Super+` shows or hides one floating kitty that keeps
+# running between uses. i3 and Sway keep it in their scratchpad (a window
+# rule moves it there on first start, so the first press launches it and
+# then shows it); bspwm toggles the node's hidden flag.
+set -euo pipefail
+
+CLASS="scratchpad"
+TERMINAL="${TERMINAL:-kitty}"
+
+# Waits up to ten seconds for the window to exist after a launch (kitty
+# needs a few seconds on slow machines). The check is a command string
+# evaluated here; $CLASS expands at that moment.
+# shellcheck disable=SC2016
+wait_for_window() {
+	local check="$1"
+	for _ in $(seq 1 100); do
+		eval "$check" && return 0
+		sleep 0.1
+	done
+	return 1
+}
+
+if [[ -n "${SWAYSOCK:-}" ]]; then
+	# shellcheck disable=SC2016
+	exists='swaymsg -t get_tree | grep -qE "\"app_id\": *\"$CLASS\""'
+	if ! eval "$exists"; then
+		swaymsg -q "exec $TERMINAL --class $CLASS"
+		wait_for_window "$exists" || exit 0
+		sleep 0.3
+	fi
+	swaymsg -q "[app_id=\"$CLASS\"] scratchpad show"
+elif [[ -n "${I3SOCK:-}" ]] || pgrep -x i3 >/dev/null; then
+	# shellcheck disable=SC2016
+	# i3 prints compact JSON (no space after the colon), sway pretty JSON.
+	# shellcheck disable=SC2016
+	exists='i3-msg -t get_tree | grep -qE "\"instance\": *\"$CLASS\""'
+	if ! eval "$exists"; then
+		i3-msg -q "exec --no-startup-id $TERMINAL --class $CLASS --name $CLASS"
+		wait_for_window "$exists" || exit 0
+		sleep 0.3
+	fi
+	i3-msg -q "[instance=\"$CLASS\"] scratchpad show"
+elif pgrep -x bspwm >/dev/null; then
+	node="$(xdotool search --classname "$CLASS" 2>/dev/null | head -1 || true)"
+	if [[ -n "$node" ]]; then
+		bspc node "$node" --flag hidden --focus
+	else
+		(setsid "$TERMINAL" --class "$CLASS" --name "$CLASS" >/dev/null 2>&1 &)
+	fi
+else
+	echo "moltenarch-scratchpad: no supported window manager running" >&2
+	exit 1
+fi
