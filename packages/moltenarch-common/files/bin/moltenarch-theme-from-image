@@ -46,6 +46,51 @@ def pastel(hue: float, lightness: float, saturation: float) -> str:
     return "#%02x%02x%02x" % (round(red * 255), round(green * 255), round(blue * 255))
 
 
+# Hues the sixteen terminal colours are built around: red, green, yellow,
+# blue, magenta, cyan (degrees). Each takes the picture's nearest vivid hue,
+# blended half way, so the palette tastes of the picture and stays readable.
+CANONICAL_HUES = {1: 0.0, 2: 120.0, 3: 55.0, 4: 215.0, 5: 300.0, 6: 180.0}
+
+
+def vivid_hues(image: Image.Image) -> list[float]:
+    """Hues (degrees) of the vivid pixels, one per 3,000 samples at most."""
+    small = image.convert("RGB").resize((96, 96))
+    hues = []
+    for red, green, blue in small.getdata():
+        hue, lightness, saturation = colorsys.rgb_to_hls(red / 255, green / 255, blue / 255)
+        if saturation < 0.25 or lightness < 0.12 or lightness > 0.92:
+            continue
+        hues.append(hue * 360)
+    return hues
+
+
+def nearest_hue(target: float, hues: list[float]) -> float:
+    """The picture hue closest to target on the colour wheel, or target."""
+    if not hues:
+        return target
+    def distance(hue: float) -> float:
+        delta = abs(hue - target) % 360
+        return min(delta, 360 - delta)
+    best = min(hues, key=distance)
+    if distance(best) > 60:
+        return target
+    # Half way between the canonical hue and the picture's, around the wheel.
+    delta = ((best - target + 180) % 360) - 180
+    return (target + delta / 2) % 360
+
+
+def terminal_palette(image: Image.Image, base: dict[str, str]) -> dict[str, str]:
+    """COLOR0..COLOR15 for the theme: dark base, picture-flavoured hues."""
+    hues = vivid_hues(image)
+    palette = {"COLOR0": base["COLOR0"], "COLOR7": base["COLOR7"], "COLOR8": base["COLOR8"], "COLOR15": base["COLOR15"]}
+    for index, canonical in CANONICAL_HUES.items():
+        # Hues here are degrees; pastel() takes the 0..1 fraction colorsys uses.
+        hue = nearest_hue(canonical, hues) / 360
+        palette[f"COLOR{index}"] = pastel(hue, 0.80, 0.70)
+        palette[f"COLOR{index + 8}"] = pastel(hue, 0.87, 0.75)
+    return palette
+
+
 def main() -> int:
     if len(sys.argv) < 2:
         print(__doc__)
@@ -74,10 +119,12 @@ def main() -> int:
     lock_image.save(lock)
 
     template = BUILTIN_THEME.read_text().splitlines()
+    base = dict(line.split("=", 1) for line in template if "=" in line and not line.startswith("#"))
     replacements = {
         "NAME": name, "DISPLAY_NAME": name.replace("-", " ").title(),
         "ACCENT": accent, "ACCENT_ALT": accent_alt, "ACCENT_DIM": accent_dim,
         "WALLPAPER": str(wallpaper), "LOCK_WALLPAPER": str(lock),
+        **terminal_palette(image, base),
     }
     lines = []
     for line in template:
