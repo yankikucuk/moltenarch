@@ -66,6 +66,7 @@ OUTPUT_DIR="$RELEASE_DIR/out/$VERSION"
 
 cd "$REPO_ROOT"
 [[ -z "$(git status --porcelain)" ]] || die "the working tree is not clean; commit or stash first"
+"$REPO_ROOT/build/lint.sh" || die "lint failed; fix the findings first"
 ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || die "tag $TAG already exists"
 gpg --list-secret-keys "$RELEASE_SIGNING_KEY" >/dev/null 2>&1 || die "release signing key $RELEASE_SIGNING_KEY is not in the local GPG keyring"
 if [[ "$PUBLISH" = true ]]; then
