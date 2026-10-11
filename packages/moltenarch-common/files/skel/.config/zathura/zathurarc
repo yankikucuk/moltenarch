@@ -1,0 +1,4 @@
+# MoltenArch zathura defaults; the colours follow the theme.
+include ~/.config/moltenarch/zathura/theme
+set selection-clipboard clipboard
+set adjust-open width

@@ -1,0 +1,4 @@
+# MoltenArch git defaults: delta as the pager in the theme's colours. Your
+# own settings go here or in ~/.gitconfig; both are read.
+[include]
+	path = ~/.config/moltenarch/git/delta.gitconfig

@@ -46,6 +46,13 @@ declare -A TEMPLATE_DESTINATIONS=(
 	[waybar]="$CONFIG_HOME/waybar"
 	[gtk]="$STATE_DIR/gtk"
 	[firefox]="$STATE_DIR/firefox"
+	[btop]="$CONFIG_HOME/btop/themes"
+	[lazygit]="$STATE_DIR/lazygit"
+	[git]="$STATE_DIR/git"
+	[qt6ct]="$CONFIG_HOME/qt6ct"
+	[qt6ct-colors]="$CONFIG_HOME/qt6ct/colors"
+	[foot]="$CONFIG_HOME/foot"
+	[zathura]="$STATE_DIR/zathura"
 )
 
 die() {
@@ -89,7 +96,14 @@ load_theme() {
 	while IFS='=' read -r key value; do
 		[[ -z "$key" || "$key" == \#* ]] && continue
 		THEME["$key"]="$value"
+		# Programs that want colours without the leading hash (foot) use
+		# the _PLAIN variant of every colour key.
+		if [[ "$value" == \#[0-9a-fA-F]* ]]; then
+			THEME["${key}_PLAIN"]="${value#\#}"
+		fi
 	done <"$file"
+	# Templates that need absolute paths (qt6ct) get the home directory.
+	THEME["HOME"]="$HOME"
 }
 
 # Render one template: replace every @KEY@ with its value.

@@ -14,7 +14,7 @@ license=('GPL-3.0-or-later')
 depends=(
 	'bash' 'rofi' 'fuzzel' 'dunst' 'kitty' 'alacritty' 'libnotify' 'jq'
 	'python-pillow' 'swappy' 'librsvg'
-	'pamixer' 'brightnessctl' 'networkmanager' 'playerctl' 'bluez-utils' 'wireplumber' 'power-profiles-daemon'
+	'pamixer' 'brightnessctl' 'networkmanager' 'playerctl' 'bluez-utils' 'wireplumber' 'power-profiles-daemon' 'qt6ct'
 	'xdg-user-dirs' 'xdg-utils'
 	'ttf-roboto-mono-nerd' 'ttf-nerd-fonts-symbols' 'noto-fonts' 'noto-fonts-emoji'
 	'papirus-icon-theme' 'adw-gtk-theme' 'capitaine-cursors'
@@ -53,6 +53,9 @@ package() {
 	# Firefox: dark chrome, Roboto Mono and legacy stylesheets through an
 	# enterprise policy; the theme hook drops userChrome.css into profiles.
 	install -Dm644 "$srcdir/firefox/policies.json" "$pkgdir/usr/lib/firefox/distribution/policies.json"
+
+	# Qt applications pick their look from qt6ct, which the theme writes.
+	install -Dm644 "$srcdir/profile.d/moltenarch-qt.sh" "$pkgdir/etc/profile.d/moltenarch-qt.sh"
 
 	# System-wide font preference (Roboto Mono everywhere).
 	install -Dm644 "$srcdir/fontconfig/60-moltenarch-fonts.conf" "$pkgdir/etc/fonts/conf.d/60-moltenarch-fonts.conf"

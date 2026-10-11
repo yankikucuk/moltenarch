@@ -1,5 +1,9 @@
 # MoltenArch default shell setup. Colours come from the terminal's palette,
 # which the theme sets, so the prompt follows the theme automatically.
+# lazygit: the user's config plus the theme file moltenarch-theme writes.
+# Exported before the interactive guard so scripts see it too.
+export LG_CONFIG_FILE="$HOME/.config/lazygit/config.yml,$HOME/.config/moltenarch/lazygit/theme.yml"
+
 [[ $- != *i* ]] && return
 
 alias ls='ls --color=auto'
