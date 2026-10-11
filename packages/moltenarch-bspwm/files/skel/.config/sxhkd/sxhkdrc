@@ -16,6 +16,16 @@ super + x
 	moltenarch-powermenu
 super + n
 	moltenarch-network
+
+# Bluetooth, audio devices, bar modules
+super + shift + b
+	moltenarch-bluetooth
+
+super + shift + a
+	moltenarch-audio
+
+super + m
+	moltenarch-bar menu
 super + t
 	moltenarch-theme menu
 super + shift + t

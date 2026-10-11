@@ -14,7 +14,7 @@ license=('GPL-3.0-or-later')
 depends=(
 	'bash' 'rofi' 'fuzzel' 'dunst' 'kitty' 'alacritty' 'libnotify' 'jq'
 	'python-pillow' 'swappy' 'librsvg'
-	'pamixer' 'brightnessctl' 'networkmanager' 'playerctl'
+	'pamixer' 'brightnessctl' 'networkmanager' 'playerctl' 'bluez-utils' 'wireplumber'
 	'xdg-user-dirs' 'xdg-utils'
 	'ttf-roboto-mono-nerd' 'ttf-nerd-fonts-symbols' 'noto-fonts' 'noto-fonts-emoji'
 	'papirus-icon-theme' 'adw-gtk-theme' 'capitaine-cursors'

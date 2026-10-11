@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+# Bluetooth menu on top of bluetoothctl: connect or disconnect paired
+# devices, scan for and pair new ones, switch the adapter on and off.
+# Bound to Super+Shift+B; the bar's Bluetooth module opens it on click.
+#
+# Usage: moltenarch-bluetooth [menu|status|toggle]
+#   menu     the device menu (default)
+#   status   one line for the bar: adapter icon plus the connected device,
+#            nothing at all when the machine has no adapter
+#   toggle   power the adapter on or off
+
+set -euo pipefail
+
+SCAN_SECONDS=6
+ICON_ON="󰂯"
+ICON_OFF="󰂲"
+ICON_CONNECTED="󰂱"
+
+menu() { moltenarch-menu --prompt "$1"; }
+notify() { notify-send -a MoltenArch -i bluetooth "$1" "$2"; }
+
+# bluetoothctl can block for good on a machine without an adapter (it waits
+# for a controller that never appears), so every call gets a time limit;
+# a timeout counts as "no adapter". Pairing and scanning get a longer one.
+btctl() { timeout 5 bluetoothctl "$@"; }
+
+have_adapter() { [[ -n "$(btctl list 2>/dev/null)" ]]; }
+powered() { btctl show 2>/dev/null | grep -q 'Powered: yes'; }
+
+# "MAC<TAB>Name" for every paired device.
+paired_devices() {
+	btctl devices Paired 2>/dev/null | awk '{mac = $2; $1 = ""; $2 = ""; sub(/^  /, ""); print mac "\t" $0}'
+}
+
+# Names of the devices that are connected right now.
+connected_devices() {
+	local mac name
+	while IFS=$'\t' read -r mac name; do
+		[[ -n "$mac" ]] || continue
+		if btctl info "$mac" 2>/dev/null | grep -q 'Connected: yes'; then
+			printf '%s\t%s\n' "$mac" "$name"
+		fi
+	done < <(paired_devices)
+}
+
+status() {
+	have_adapter || exit 0
+	if ! powered; then
+		printf '%s\n' "$ICON_OFF"
+		exit 0
+	fi
+	local connected
+	connected="$(connected_devices | cut -f2 | paste -sd ', ' -)"
+	if [[ -n "$connected" ]]; then
+		printf '%s %s\n' "$ICON_CONNECTED" "$connected"
+	else
+		printf '%s\n' "$ICON_ON"
+	fi
+}
+
+toggle() {
+	have_adapter || { notify "Bluetooth" "This machine has no Bluetooth adapter"; exit 0; }
+	if powered; then
+		btctl power off >/dev/null && notify "Bluetooth" "Turned off"
+	else
+		btctl power on >/dev/null && notify "Bluetooth" "Turned on"
+	fi
+}
+
+# Scans for a few seconds and offers the devices that are not paired yet.
+pair_new_device() {
+	notify "Bluetooth" "Scanning for ${SCAN_SECONDS}s..."
+	timeout $((SCAN_SECONDS + 5)) bluetoothctl --timeout "$SCAN_SECONDS" scan on >/dev/null 2>&1 || true
+	local candidates choice mac name
+	candidates="$(btctl devices 2>/dev/null | grep -v -F -f <(paired_devices | cut -f1) | awk '{mac = $2; $1 = ""; $2 = ""; sub(/^  /, ""); print mac "\t" $0}')"
+	[[ -n "$candidates" ]] || { notify "Bluetooth" "No new devices found"; return; }
+	choice="$(printf '%s\n' "$candidates" | cut -f2 | menu "Pair" || true)"
+	[[ -n "$choice" ]] || return
+	mac="$(printf '%s\n' "$candidates" | awk -F'\t' -v wanted="$choice" '$2 == wanted {print $1; exit}')"
+	name="$choice"
+	if timeout 30 bluetoothctl pair "$mac" >/dev/null && btctl trust "$mac" >/dev/null && timeout 15 bluetoothctl connect "$mac" >/dev/null; then
+		notify "Bluetooth" "Paired and connected: $name"
+	else
+		notify "Bluetooth" "Could not pair $name"
+	fi
+}
+
+device_menu() {
+	have_adapter || { notify "Bluetooth" "This machine has no Bluetooth adapter"; exit 0; }
+	if ! powered; then
+		local answer
+		answer="$(printf '%s\n' "Turn Bluetooth on" | menu "Bluetooth is off" || true)"
+		[[ -n "$answer" ]] || exit 0
+		btctl power on >/dev/null
+	fi
+	local entries="" mac name
+	while IFS=$'\t' read -r mac name; do
+		[[ -n "$mac" ]] || continue
+		if btctl info "$mac" 2>/dev/null | grep -q 'Connected: yes'; then
+			entries+="$ICON_CONNECTED  $name  (connected, pick to disconnect)"$'\t'"disconnect $mac"$'\n'
+		else
+			entries+="$ICON_ON  $name"$'\t'"connect $mac"$'\n'
+		fi
+	done < <(paired_devices)
+	entries+="󰂰  Pair a new device..."$'\t'"pair"$'\n'
+	entries+="$ICON_OFF  Turn Bluetooth off"$'\t'"off"$'\n'
+	local choice action
+	choice="$(printf '%s' "$entries" | cut -f1 | menu "Bluetooth" || true)"
+	[[ -n "$choice" ]] || exit 0
+	action="$(printf '%s' "$entries" | awk -F'\t' -v wanted="$choice" '$1 == wanted {print $2; exit}')"
+	case "$action" in
+		connect\ *)
+			mac="${action#connect }"
+			name="$(paired_devices | awk -F'\t' -v m="$mac" '$1 == m {print $2}')"
+			if timeout 15 bluetoothctl connect "$mac" >/dev/null; then
+				notify "Bluetooth" "Connected: $name"
+			else
+				notify "Bluetooth" "Could not connect $name"
+			fi
+			;;
+		disconnect\ *)
+			mac="${action#disconnect }"
+			btctl disconnect "$mac" >/dev/null && notify "Bluetooth" "Disconnected"
+			;;
+		pair) pair_new_device ;;
+		off) btctl power off >/dev/null && notify "Bluetooth" "Turned off" ;;
+	esac
+}
+
+case "${1:-menu}" in
+	menu) device_menu ;;
+	status) status ;;
+	toggle) toggle ;;
+	*) echo "usage: moltenarch-bluetooth [menu|status|toggle]" >&2; exit 1 ;;
+esac

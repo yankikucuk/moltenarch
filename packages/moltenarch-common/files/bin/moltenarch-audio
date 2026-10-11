@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Audio device menu on top of WirePlumber (wpctl): pick the default output
+# and input, mute, or open the mixer. Bound to Super+Shift+A; the bar's
+# volume module opens it on click.
+#
+# Usage: moltenarch-audio [menu|outputs|inputs]
+#   menu      outputs, inputs, mute and mixer in one list (default)
+#   outputs   only the output devices (sinks)
+#   inputs    only the input devices (sources)
+
+set -euo pipefail
+
+menu() { moltenarch-menu --prompt "$1"; }
+notify() { notify-send -a MoltenArch -i audio-card "$1" "$2"; }
+
+# Devices of one kind as "ID<TAB>Name<TAB>current" lines, parsed from the
+# Audio section of `wpctl status`, where the default device carries a star:
+#   │  *   53. Built-in Audio Analog Stereo         [vol: 0.40]
+devices() {
+	local kind="$1"
+	wpctl status 2>/dev/null | awk -v kind="$kind" '
+		/^Audio/ { in_audio = 1; next }
+		/^Video|^Settings/ { in_audio = 0 }
+		in_audio && $0 ~ "├─ " kind ":" { in_section = 1; next }
+		in_audio && in_section && /├─|└─/ { in_section = 0 }
+		in_section {
+			line = $0
+			sub(/^[ │]*/, "", line)
+			current = (line ~ /^\*/) ? "yes" : "no"
+			sub(/^\* */, "", line)
+			if (match(line, /^[0-9]+\./)) {
+				id = substr(line, 1, RLENGTH - 1)
+				name = substr(line, RLENGTH + 1)
+				sub(/^ +/, "", name)
+				sub(/ +\[vol:.*$/, "", name)
+				print id "\t" name "\t" current
+			}
+		}'
+}
+
+# One menu entry per device: "icon  Name  (current)" with the id behind a tab.
+entries_for() {
+	local kind="$1" icon="$2" id name current
+	while IFS=$'\t' read -r id name current; do
+		[[ -n "$id" ]] || continue
+		if [[ "$current" == yes ]]; then
+			printf '%s  %s  ●\t%s\n' "$icon" "$name" "$id"
+		else
+			printf '%s  %s\t%s\n' "$icon" "$name" "$id"
+		fi
+	done < <(devices "$kind")
+}
+
+pick() {
+	local entries="$1" prompt="$2" choice id
+	[[ -n "$entries" ]] || { notify "Audio" "No audio devices found"; exit 0; }
+	choice="$(printf '%s\n' "$entries" | cut -f1 | menu "$prompt" || true)"
+	[[ -n "$choice" ]] || exit 0
+	id="$(printf '%s\n' "$entries" | awk -F'\t' -v wanted="$choice" '$1 == wanted {print $2; exit}')"
+	case "$id" in
+		mute) moltenarch-volume mute ;;
+		mixer) setsid pavucontrol >/dev/null 2>&1 & ;;
+		*)
+			wpctl set-default "$id"
+			notify "Audio" "Default device: ${choice#*  }"
+			;;
+	esac
+}
+
+case "${1:-menu}" in
+	menu)
+		entries="$(entries_for Sinks "󰓃")"
+		entries+=$'\n'"$(entries_for Sources "󰍬")"
+		entries+=$'\n'"󰝟  Mute or unmute output"$'\t'"mute"
+		entries+=$'\n'"󰕾  Mixer (pavucontrol)"$'\t'"mixer"
+		pick "$(printf '%s\n' "$entries" | sed '/^$/d')" "Audio"
+		;;
+	outputs) pick "$(entries_for Sinks "󰓃")" "Output" ;;
+	inputs) pick "$(entries_for Sources "󰍬")" "Input" ;;
+	*) echo "usage: moltenarch-audio [menu|outputs|inputs]" >&2; exit 1 ;;
+esac
