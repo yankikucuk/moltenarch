@@ -15,6 +15,7 @@
 #   install-plain   test-install.sh       whole disk, ext4, login screen reached
 #   install-encrypt test-install.sh       LUKS2, passphrase typed into Plymouth
 #   install-reuse   test-install.sh       pre-partitioned disk, data kept
+#   install-btrfs   test-install.sh       btrfs with snapshots, zram swap
 #
 # Each test's output goes to out/test/report/<name>.log; the summary is
 # printed and written to out/test/report/report.md. Exit code 0 means every
@@ -65,6 +66,7 @@ else
 		"install-plain|./test-install.sh"
 		"install-encrypt|./test-install.sh --encrypt"
 		"install-reuse|./test-install.sh --reuse"
+		"install-btrfs|./test-install.sh --btrfs"
 	)
 fi
 

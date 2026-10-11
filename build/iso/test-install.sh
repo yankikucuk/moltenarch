@@ -9,6 +9,8 @@
 #   --reuse partitions the disk first (EFI, a data partition, a root
 #   partition) and installs with "use existing partitions"; the data
 #   partition must survive untouched.
+#   --btrfs chooses btrfs with snapshots; the @snapshots subvolume and
+#   its fstab line are checked afterwards.
 # The driver also applies the Teal theme in the live session before
 # installing, so the installed login screen proves that the live choice
 # carries over to the greeter and the boot splash.
@@ -27,10 +29,12 @@ source "$ISO_DIR/../vm/vm.conf.sh"
 ISO_FILE=""
 ENCRYPT=false
 REUSE=false
+BTRFS=false
 for argument in "$@"; do
 	case "$argument" in
 		--encrypt) ENCRYPT=true ;;
 		--reuse) REUSE=true ;;
+		--btrfs) BTRFS=true ;;
 		*) ISO_FILE="$argument" ;;
 	esac
 done
@@ -88,6 +92,7 @@ for _ in $(seq 1 50); do [ -S "$SERIAL_SOCKET" ] && break; sleep 0.2; done
 driver_options=()
 [ "$ENCRYPT" = true ] && driver_options+=(--encrypt)
 [ "$REUSE" = true ] && driver_options+=(--reuse)
+[ "$BTRFS" = true ] && driver_options+=(--btrfs)
 # ${driver_options[@]+...}: an empty array is an unbound variable for macOS bash 3.2.
 python3 "$ISO_DIR/drive-install.py" "$LOG" "$SERIAL_SOCKET" ${driver_options[@]+"${driver_options[@]}"}
 wait "$install_qemu_pid" || true

@@ -34,6 +34,9 @@ log "building (this takes several minutes; output follows)"
 
 log "fetching ISO"
 mkdir -p "$OUTPUT_DIR"
-# shellcheck disable=SC2086  # SSH_COMMON_OPTIONS is a deliberate word list
-scp $SSH_COMMON_OPTIONS -P "$VM_SSH_PORT" "root@localhost:$GUEST_REPO/build/iso/out/*.iso" "$OUTPUT_DIR/"
-ls -lh "$OUTPUT_DIR"/*.iso
+# rsync keeps the build time of each ISO (scp stamped every copied file
+# with the copy time, so the test scripts' "newest ISO" could pick an
+# older build) and skips the ISOs already fetched.
+rsync -at --include='*.iso' --exclude='*' \
+	-e "ssh $SSH_COMMON_OPTIONS -p $VM_SSH_PORT" "root@localhost:$GUEST_REPO/build/iso/out/" "$OUTPUT_DIR/"
+find "$OUTPUT_DIR" -maxdepth 1 -name "*.iso" -exec ls -lht {} + | head -3

@@ -29,6 +29,7 @@ class SerialConsole:
         self.connection.connect(socket_path)
         self.connection.settimeout(0.5)
         self.buffer = b""
+        self._consumed = 0  # cleaned-text offset of the last match
         self.transcript = open(transcript_path, "ab") if transcript_path else None
 
     def close(self) -> None:
@@ -67,10 +68,16 @@ class SerialConsole:
             if not self._read_available():
                 raise ConnectionError(f"serial connection closed while waiting for {pattern!r}")
             cleaned = ANSI_ESCAPES.sub(b"", self.buffer)
-            match = compiled.search(cleaned)
+            match = compiled.search(cleaned, self._consumed)
             if match:
-                # Drop everything up to the match so later waits see new output.
-                self.buffer = b""
+                # Later waits start after this match, but the text that
+                # arrived with it (the rest of a screen) stays searchable:
+                # dropping the whole buffer lost lines rendered in the same
+                # frame as the one matched.
+                self._consumed = match.end()
+                if len(self.buffer) > 1 << 20:
+                    self.buffer = b""
+                    self._consumed = 0
                 found = match.group(1) if match.groups() else match.group(0)
                 return found.decode("utf-8", "replace")
         raise TimeoutError(f"timed out after {timeout:.0f}s waiting for {pattern!r}")
@@ -87,6 +94,7 @@ class SerialConsole:
             if not self._read_available():
                 raise ConnectionError("serial connection closed")
         self.buffer = b""
+        self._consumed = 0
 
 
 def main() -> None:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Drive moltenarch-install through every screen over the serial console.
 
-Used by test-install.sh. Usage: drive-install.py <transcript> <serial socket> [--encrypt] [--reuse]
+Used by test-install.sh. Usage: drive-install.py <transcript> <serial socket> [--encrypt] [--reuse] [--btrfs]
 Choices: defaults everywhere, timezone Europe/Istanbul, disk /dev/vda erased,
 ext4, no encryption, Wi-Fi skipped, hostname "wonder", user "yanki". With
 --reuse the disk is partitioned first (EFI, data, root) and the installer is
@@ -26,6 +26,7 @@ def main() -> int:
     transcript, socket_path = sys.argv[1], sys.argv[2]
     encrypt = "--encrypt" in sys.argv[3:]
     reuse = "--reuse" in sys.argv[3:]
+    btrfs = "--btrfs" in sys.argv[3:]
     console = SerialConsole(socket_path, transcript)
 
     def step(pattern: str, what: str, timeout: float) -> str:
@@ -54,6 +55,9 @@ def main() -> int:
                      " echo DATA-$(blkid -s UUID -o value /dev/vda2)-END" + ENTER)
         # expect() returns the first group: the UUID of the data partition.
         data_uuid = step(r"DATA-([0-9a-f-]{36})-END", "disk pre-partitioned", 120)
+        # A fake Linux system on the data partition: the summary must name it.
+        console.send("mkdir -p /mnt/keep && mount /dev/vda2 /mnt/keep && mkdir -p /mnt/keep/etc && printf 'PRETTY_NAME=\"Keepme Linux\"\\n' > /mnt/keep/etc/os-release && umount /mnt/keep && echo OSREL-END" + ENTER)
+        step(r"OSREL-END", "fake system written on the data partition", 30)
     console.send("export TERM=xterm-256color; moltenarch-install --log /dev/hvc0" + ENTER)
 
     step(r"Welcome to MoltenArch", "welcome screen", 60)
@@ -80,7 +84,14 @@ def main() -> int:
     else:
         console.send(ENTER)
     step(r"Root filesystem", "filesystem screen", 30)
+    if btrfs:
+        console.send(DOWN, 0.5)
     console.send(ENTER)
+    step(r"Swap", "swap screen", 30)
+    console.send(ENTER)  # zram
+    if btrfs:
+        step(r"Snapshots", "snapshots screen", 30)
+        console.send(ENTER)  # yes
     step(r"Disk encryption", "encryption screen", 30)
     if encrypt:
         console.send(DOWN, 0.5)
@@ -101,15 +112,32 @@ def main() -> int:
         console.send(TAB, 0.3)
     console.send(ENTER)
     step(r"Summary", "summary screen", 30)
+    if reuse:
+        step(r"Keepme Linux on /dev/vda2", "other system named in the summary", 10)
     console.send("install", 0.5)
     console.send(ENTER)
 
-    step(r"MoltenArch is installed", "installation finished", 1200)
+    # On failure the progress screen prints the error and a "details:" line
+    # with the log path; the driver stops there instead of waiting it out.
+    outcome = step(r"(MoltenArch is installed|details: /var/log)", "installation finished", 1200)
+    if outcome.startswith("details:"):
+        print("FAIL: the installer reported an error (see install-debug.log)")
+        raise SystemExit(1)
     console.send(ENTER)
     console.drain(2)
     if reuse:
         console.send("echo DATA-$(blkid -s UUID -o value /dev/vda2)-$(blkid -s LABEL -o value /dev/vda2)-END" + ENTER)
         step(rf"DATA-{data_uuid}-keepme-END", "data partition untouched", 30)
+    if not encrypt:
+        # The installed root is readable again: check swap and snapshot setup.
+        root = "/dev/vda3" if reuse else "/dev/vda2"
+        options = " -o subvol=@" if btrfs else ""
+        console.send(f"mkdir -p /mnt/check && mount{options} {root} /mnt/check && echo ZRAM-$(grep -c zram0 /mnt/check/etc/systemd/zram-generator.conf)-END" + ENTER)
+        step(r"ZRAM-1-END", "zram configured on the installed system", 30)
+        if btrfs:
+            console.send("echo SNAP-$(grep -c '@snapshots' /mnt/check/etc/fstab)-$(btrfs subvolume list /mnt/check | grep -c 'path @snapshots$')-END" + ENTER)
+            step(r"SNAP-1-1-END", "@snapshots subvolume exists and is in fstab", 30)
+        console.send("umount /mnt/check; true" + ENTER)
     console.send("systemctl poweroff" + ENTER)
     try:
         console.drain(60)
