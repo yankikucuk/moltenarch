@@ -34,5 +34,5 @@ re-provisioning the VM.
 ## Consequences
 
 - One command rebuilds every package; the ISO build picks up the results.
-- Installed systems have the `moltenarch` repository configured but it
-  points nowhere public yet; a release needs hosting and signing first.
+- Installed systems use the snapshot of the repository that every ISO
+  carries (ADR 10) until a public mirror exists.

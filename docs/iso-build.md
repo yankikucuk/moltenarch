@@ -18,6 +18,7 @@ cd ../iso
 ./screenshot-themes.sh --session sway rose mint   # same in the Sway session (or bspwm)
 ./test-install.sh --encrypt # installation with LUKS2, passphrase typed at boot
 ./test-install.sh --reuse   # pre-partitioned disk, "use existing partitions", data kept
+./run-all-tests.sh          # the whole matrix with a report (--quick for the short one)
 ./test-install.sh           # drive the installer onto a blank disk, boot the result
 ./console-iso.sh -- <cmd>   # run one command as root inside the booted ISO
 ./console-iso.sh --screenshot FILE --type ENTER -- 'rm /etc/sddm.conf.d/10-moltenarch-live.conf; systemctl restart sddm'
@@ -68,8 +69,14 @@ calls over SSH.
   into the i3 session automatically; NetworkManager owns networking so the
   Wi-Fi menu and tray applet work. Root is still available on the serial
   console and over SSH.
-- **Local repository.** `pacman.conf` lists `[moltenarch]` with a `file://`
-  server pointing at `build/repo/out` inside the VM, unsigned for now.
+- **Local repository.** The profile's `pacman.conf` (used by mkarchiso)
+  lists `[moltenarch]` with a `file://` server pointing at `build/repo/out`
+  inside the VM, signed (ADR 9). The live system and installed systems get
+  their own `airootfs/etc/pacman.conf`, where `[moltenarch]` is included
+  from `/etc/pacman.d/moltenarch-mirrorlist`; its first server is the
+  snapshot of the repository that `build-iso.sh` copies into the ISO at
+  `/var/lib/moltenarch/repo` (ADR 10). A release names the ISO after its
+  version through `MOLTENARCH_VERSION` (docs/release.md).
 
 ## Verifying a build
 
@@ -88,6 +95,11 @@ session logs and process state are inspected without a window.
 (as the live user, through the serial console) and screenshots each one
 with a terminal and the launcher open, into `out/test/themes/`.
 
-A build counts as done when the boot test passes, the screenshots show the
-i3 desktop with the bar and wallpaper, every theme renders in the tour, and
-the installation test reaches the installed system's login screen.
+`run-all-tests.sh [--quick] [--fail-fast]` runs the whole matrix in one go
+(boot test, theme tours in the three sessions, plain, encrypted and
+partition-reuse installs), prints a table and writes
+`out/test/report/report.md` with one log per test. `--quick` keeps the boot
+test, one theme and a plain install for a fifteen-minute check.
+
+A build counts as done when the full matrix passes; a release
+(docs/release.md) requires it.

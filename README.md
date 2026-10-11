@@ -47,6 +47,7 @@ Every image comes from the automated QEMU tests in `build/iso/`.
 | `build/vm/` | Scripts that create, boot and provision the aarch64 build VM on a Mac |
 | `build/iso/` | archiso profile that produces the live ISO, plus build and QEMU test scripts |
 | `build/repo/` | Scripts that build packages and publish the `moltenarch` pacman repository |
+| `build/release/` | The release script: build, test matrix, checksums, signatures, draft GitHub release |
 | `packages/` | One directory per package (`PKGBUILD` and files), prefixed `moltenarch-` |
 | `installer/` | The text-mode installer (Go); see [docs/installer.md](docs/installer.md) |
 | `artwork/` | Wallpapers, icons, cursors and logo sources |
@@ -65,6 +66,8 @@ cd build/vm
 ./ssh-build-vm.sh          # opens a root shell in the VM
 cd ../repo && ./build-packages-in-vm.sh   # builds the MoltenArch packages
 cd ../iso && ./build-iso-in-vm.sh         # builds the live ISO
+./run-all-tests.sh                         # boots, tours and installs it in QEMU
+cd ../release && ./make-release.sh 2026.10.10   # tested, signed release (docs/release.md)
 ```
 
 See [docs/build-environment.md](docs/build-environment.md) for details and
