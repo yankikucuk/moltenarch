@@ -32,6 +32,17 @@ no network is needed:
 Every command is logged to `/var/log/moltenarch-install.log` on the live
 system and copied into the installed system.
 
+Swap defaults to zram (zram-generator, half the memory up to 4 GiB,
+compressed in RAM); on ext4 a 4 GiB `/swapfile` is offered instead. With
+btrfs and snapshots on, a `@snapshots` subvolume is mounted at
+`/.snapshots`, and the installed system takes a read-only snapshot of the
+root before every pacman transaction (`moltenarch-snapshot`, keeping the
+newest five). The summary names other operating systems found on the
+disk: Windows by its NTFS partition, Linux systems by their `os-release`
+(read through a read-only mount); they are erased with the disk or, when
+partitions are reused, kept, and those with an entry on the shared EFI
+partition appear in the systemd-boot menu.
+
 The theme applied in the live session carries over: the first user's home is
 rendered with it and `moltenarch-system-theme` makes the login screen and
 the boot splash follow it before the initramfs is built. A theme made from a
@@ -43,8 +54,9 @@ window (docs/user/tools.md).
 
 A single full-screen bubbletea program that walks through steps:
 welcome, language and keyboard, timezone, disk, disk layout (erase or reuse
-partitions, with root and EFI partition pickers), filesystem, encryption,
-Wi-Fi, user and hostname, summary, progress, done. Every step can go back. The
+partitions, with root and EFI partition pickers), filesystem, swap (zram,
+a swap file on ext4, or none), snapshots (btrfs only), encryption, Wi-Fi,
+user and hostname, summary, progress, done. Every step can go back. The
 summary lists exactly what will be erased before anything is written.
 
 ## Code layout

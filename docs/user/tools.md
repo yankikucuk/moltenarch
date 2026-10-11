@@ -27,6 +27,11 @@
   power-profiles-daemon, or the CPU governor where no daemon runs) and how
   long the session may sit idle before it locks and the screen turns off
   (`~/.config/moltenarch/power.conf`). The bar can show the profile.
+- **Snapshots** (btrfs installs with snapshots on): a read-only snapshot
+  of the root is taken before every package operation, the newest five are
+  kept. `moltenarch-snapshot list`, `sudo moltenarch-snapshot take [name]`,
+  `sudo moltenarch-snapshot delete <name>`; `moltenarch-snapshot
+  rollback-help` explains how to boot an earlier state from the live ISO.
 - **Updates**: Super+U runs `moltenarch-update` in a terminal: it lists what
   is pending, runs `pacman -Syu`, renders the theme again and tells you when
   a new kernel needs a restart. The bar's updates module shows the pending

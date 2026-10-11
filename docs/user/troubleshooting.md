@@ -61,6 +61,9 @@ apply to arm64 machines and virtual machines in general.
   systems use the snapshot the ISO carries at `/var/lib/moltenarch/repo`
   (`/etc/pacman.d/moltenarch-mirrorlist`). If the directory is missing,
   copy it from the ISO or add a mirror line.
+- **An update broke the system (btrfs with snapshots).** Boot the live
+  ISO and follow `moltenarch-snapshot rollback-help`: the current root is
+  moved aside and a snapshot becomes the new root.
 - **The bar says "restart" after an update.** The running kernel is older
   than the installed `linux-aarch64`; restart when convenient.
 

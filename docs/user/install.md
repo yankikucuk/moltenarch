@@ -12,8 +12,10 @@ MoltenArch installs from its live ISO on any generic UEFI arm64 machine
    - target disk, then the layout: erase the whole disk, or use existing
      partitions (one is formatted as root, an existing EFI system partition
      is kept, everything else on the disk survives);
-   - root filesystem (ext4 or btrfs with `@` and `@home`), optional LUKS2
-     encryption with a passphrase asked at boot;
+   - root filesystem (ext4 or btrfs with `@` and `@home`), swap (zram in
+     memory, a swap file on ext4, or none), snapshots on btrfs (a
+     `@snapshots` subvolume and a snapshot before every package
+     operation), optional LUKS2 encryption with a passphrase asked at boot;
    - Wi-Fi (optional): the connection you join here is saved into the
      installed system;
    - hostname, user name and passwords (leaving the root password empty
