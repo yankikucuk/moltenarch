@@ -21,23 +21,26 @@ CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 STATE_DIR="$CONFIG_HOME/moltenarch"
 CONFIG_FILE="$STATE_DIR/bar.conf"
 WAYBAR_INCLUDE="$STATE_DIR/waybar-modules.jsonc"
-DEFAULT_MODULES="keyboard bluetooth network audio battery player tray power"
+DEFAULT_MODULES="keyboard bluetooth network audio battery player updates tray power"
 
 # Display order of every known module, with the polybar and waybar names it
 # expands to and a short description. Keep the order: it is the bar's order.
-MODULE_ORDER=(keyboard bluetooth network audio battery cpu memory player tray power)
+MODULE_ORDER=(keyboard bluetooth network audio battery profile cpu memory player updates tray power)
 declare -A POLYBAR_NAMES=(
 	[keyboard]="keyboard" [bluetooth]="bluetooth" [network]="network-wired network" [audio]="pulseaudio"
-	[battery]="battery" [cpu]="cpu" [memory]="memory" [player]="player" [tray]="tray" [power]="power"
+	[battery]="battery" [profile]="profile" [cpu]="cpu" [memory]="memory" [player]="player"
+	[updates]="updates" [tray]="tray" [power]="power"
 )
 declare -A WAYBAR_NAMES=(
 	[keyboard]="sway/language" [bluetooth]="bluetooth" [network]="network" [audio]="pulseaudio"
-	[battery]="battery" [cpu]="cpu" [memory]="memory" [player]="mpris" [tray]="tray" [power]="custom/power"
+	[battery]="battery" [profile]="custom/profile" [cpu]="cpu" [memory]="memory" [player]="mpris"
+	[updates]="custom/updates" [tray]="tray" [power]="custom/power"
 )
 declare -A DESCRIPTIONS=(
 	[keyboard]="Keyboard layout" [bluetooth]="Bluetooth (hidden without an adapter)" [network]="Network with transfer rates"
-	[audio]="Volume" [battery]="Battery (hidden without one)" [cpu]="CPU load" [memory]="Memory use"
-	[player]="Media player (when something plays)" [tray]="System tray" [power]="Power menu"
+	[audio]="Volume" [battery]="Battery (hidden without one)" [profile]="Power profile (hidden without profiles)"
+	[cpu]="CPU load" [memory]="Memory use" [player]="Media player (when something plays)"
+	[updates]="Pending updates and restart hint" [tray]="System tray" [power]="Power menu"
 )
 
 die() {

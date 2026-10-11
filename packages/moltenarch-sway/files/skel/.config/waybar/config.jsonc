@@ -47,6 +47,8 @@
         "on-click": "moltenarch-bluetooth",
         "on-click-right": "moltenarch-bluetooth toggle"
     },
+    "custom/profile": { "exec": "moltenarch-power status", "interval": 10, "on-click": "moltenarch-power menu", "tooltip": false },
+    "custom/updates": { "exec": "moltenarch-update refresh; moltenarch-update status", "interval": 1800, "on-click": "kitty --title 'MoltenArch update' -e moltenarch-update", "tooltip": false },
     "cpu": { "format": "󰻠 {usage}%", "interval": 2 },
     "memory": { "format": "󰍛 {percentage}%", "interval": 5 },
     "mpris": { "format": "󰝚 {title}", "title-len": 30, "on-click": "play-pause" },
