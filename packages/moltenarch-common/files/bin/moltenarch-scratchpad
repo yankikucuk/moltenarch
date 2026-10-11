@@ -6,7 +6,7 @@
 set -euo pipefail
 
 CLASS="scratchpad"
-TERMINAL="${TERMINAL:-kitty}"
+TERMINAL="$(moltenarch-apps list | awk '$1 == "terminal" {print $2}')"
 
 # Waits up to ten seconds for the window to exist after a launch (kitty
 # needs a few seconds on slow machines). The check is a command string

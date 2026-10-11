@@ -14,9 +14,10 @@
 
 set -euo pipefail
 
-TERMINAL="${TERMINAL:-kitty}"
-BROWSER="${BROWSER:-firefox}"
-EDITOR_COMMAND="$TERMINAL --title nvim -e nvim"
+# The applications chosen with moltenarch-apps (defaults: kitty, firefox, nvim).
+TERMINAL="$(moltenarch-apps list | awk '$1 == "terminal" {print $2}')"
+BROWSER="$(moltenarch-apps list | awk '$1 == "browser" {print $2}')"
+EDITOR_COMMAND="moltenarch-apps open editor"
 
 die() {
 	printf 'moltenarch-preset: %s\n' "$*" >&2

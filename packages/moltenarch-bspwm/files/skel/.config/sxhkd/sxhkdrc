@@ -39,6 +39,9 @@ super + u
 
 super + shift + x
 	moltenarch-power menu
+
+super + shift + w
+	moltenarch-apps menu
 super + t
 	moltenarch-theme menu
 super + shift + t
@@ -52,9 +55,9 @@ super + shift + i
 super + e
 	thunar
 super + w
-	firefox
+	moltenarch-apps open browser
 super + g
-	kitty --title nvim -e nvim
+	moltenarch-apps open editor
 super + l
 	moltenarch-lock
 

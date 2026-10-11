@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# Default applications: which browser, editor and terminal the key bindings
+# (Super+W, Super+G, Super+Return), the layout presets and the welcome
+# window open. The choice lives in ~/.config/moltenarch/apps.conf; the
+# browser choice is also told to xdg-settings so links open there.
+#
+# Usage: moltenarch-apps [menu|list|open <role>|set <role> <command>]
+#   roles: browser, editor, terminal
+#   menu   pick a role, then one of the installed candidates
+#   list   every role with its current command and the installed candidates
+#   open   start the application of a role (the key bindings use this)
+#   set    choose the command for a role
+#
+# Candidates are commands that exist in PATH; "Install" rows in the welcome
+# window add more (chromium, helix, foot, alacritty).
+
+set -euo pipefail
+
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+CONFIG_FILE="$CONFIG_HOME/moltenarch/apps.conf"
+
+ROLES=(browser editor terminal)
+declare -A CANDIDATES=(
+	[browser]="firefox chromium"
+	[editor]="nvim helix"
+	[terminal]="kitty alacritty foot"
+)
+declare -A DEFAULTS=([browser]="firefox" [editor]="nvim" [terminal]="kitty")
+declare -A LABELS=([browser]="Web browser" [editor]="Editor" [terminal]="Terminal")
+
+die() {
+	printf 'moltenarch-apps: %s\n' "$*" >&2
+	exit 1
+}
+
+usage() {
+	sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+}
+
+known_role() {
+	[[ -n "${CANDIDATES[$1]:-}" ]] || die "unknown role '$1' (browser, editor, terminal)"
+}
+
+# The command chosen for a role, or the default.
+command_for() {
+	local role="$1" key value
+	key="$(printf '%s' "$role" | tr '[:lower:]' '[:upper:]')"
+	if [[ -f "$CONFIG_FILE" ]]; then
+		value="$(grep "^$key=" "$CONFIG_FILE" | cut -d= -f2- | tail -1 || true)"
+		[[ -n "$value" ]] && { printf '%s\n' "$value"; return; }
+	fi
+	printf '%s\n' "${DEFAULTS[$role]}"
+}
+
+installed_candidates() {
+	local candidate
+	for candidate in ${CANDIDATES[$1]}; do
+		command -v "$candidate" >/dev/null 2>&1 && printf '%s\n' "$candidate"
+	done
+	return 0
+}
+
+set_role() {
+	local role="$1" command="$2" key
+	known_role "$role"
+	command -v "${command%% *}" >/dev/null 2>&1 || die "'$command' is not installed"
+	key="$(printf '%s' "$role" | tr '[:lower:]' '[:upper:]')"
+	install -d "$(dirname "$CONFIG_FILE")"
+	touch "$CONFIG_FILE"
+	grep -v "^$key=" "$CONFIG_FILE" >"$CONFIG_FILE.new" || true
+	printf '%s=%s\n' "$key" "$command" >>"$CONFIG_FILE.new"
+	mv "$CONFIG_FILE.new" "$CONFIG_FILE"
+	if [[ "$role" == browser ]] && command -v xdg-settings >/dev/null 2>&1; then
+		xdg-settings set default-web-browser "${command%% *}.desktop" >/dev/null 2>&1 || true
+	fi
+	notify-send -a MoltenArch -i preferences-desktop "${LABELS[$role]}" "$command" 2>/dev/null || true
+}
+
+# Terminal editors need a terminal around them.
+open_role() {
+	local role="$1" command
+	known_role "$role"
+	command="$(command_for "$role")"
+	case "$role" in
+		editor)
+			case "${command%% *}" in
+				nvim|helix|hx|vim|nano) exec "$(command_for terminal)" --title "${command%% *}" -e $command ;;
+				*) exec $command ;;
+			esac
+			;;
+		*) exec $command ;;
+	esac
+}
+
+list_roles() {
+	local role
+	for role in "${ROLES[@]}"; do
+		printf '%-9s %-10s (installed: %s)\n' "$role" "$(command_for "$role")" "$(installed_candidates "$role" | paste -sd ' ' -)"
+	done
+}
+
+menu() {
+	local role choice candidate entries="" current
+	role="$(for role in "${ROLES[@]}"; do printf '%s  ·  %s\n' "${LABELS[$role]}" "$(command_for "$role")"; done | moltenarch-menu --prompt "Default applications" || true)"
+	[[ -n "$role" ]] || exit 0
+	case "$role" in
+		Web*) role=browser ;;
+		Editor*) role=editor ;;
+		Terminal*) role=terminal ;;
+	esac
+	current="$(command_for "$role")"
+	while read -r candidate; do
+		[[ -n "$candidate" ]] || continue
+		if [[ "$candidate" == "$current" ]]; then
+			entries+="$candidate  ●"$'\n'
+		else
+			entries+="$candidate"$'\n'
+		fi
+	done < <(installed_candidates "$role")
+	choice="$(printf '%s' "$entries" | moltenarch-menu --prompt "${LABELS[$role]}" || true)"
+	[[ -n "$choice" ]] || exit 0
+	set_role "$role" "${choice%%  *}"
+}
+
+case "${1:-menu}" in
+	menu) menu ;;
+	list) list_roles ;;
+	open) [[ $# -eq 2 ]] || die "open needs a role"; open_role "$2" ;;
+	set) [[ $# -eq 3 ]] || die "set needs a role and a command"; set_role "$2" "$3" ;;
+	-h|--help) usage ;;
+	*) usage; exit 1 ;;
+esac

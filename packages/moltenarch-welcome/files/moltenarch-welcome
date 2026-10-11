@@ -52,9 +52,17 @@ DEVELOPER_STACKS = [
 ]
 
 
+def install_command(packages: list[str]) -> str:
+    """pacman command that installs packages: a refreshed database on the
+    live system (nothing there survives the session, so a partial upgrade
+    does not matter), a full upgrade alongside on an installed system."""
+    operation = "-Sy" if LIVE_MARKER.exists() else "-Syu"
+    return f"sudo pacman {operation} --needed --noconfirm " + " ".join(packages)
+
+
 def stack_command(packages: list[str], after: list[str]) -> str:
     """Shell command that installs one developer stack."""
-    command = "sudo pacman -S --needed --noconfirm " + " ".join(packages)
+    command = install_command(packages)
     if after:
         command += " && " + " ".join(after)
     return command
@@ -207,6 +215,7 @@ class WelcomeWindow(Adw.ApplicationWindow, ThemeChooser):
             column.append(self.build_install_group())
         column.append(self.build_theme_group())
         column.append(self.build_tools_group())
+        column.append(self.build_applications_group())
         column.append(self.build_developer_group())
         column.append(self.build_updates_group())
         column.append(self.build_startup_group())
@@ -281,6 +290,29 @@ class WelcomeWindow(Adw.ApplicationWindow, ThemeChooser):
             row = Adw.ActionRow(title=title, subtitle=subtitle, activatable=True)
             row.add_suffix(Gtk.Image.new_from_icon_name("go-next-symbolic"))
             row.connect("activated", lambda _r, cmd=command: launch(cmd))
+            group.add(row)
+        return group
+
+    def build_applications_group(self) -> Gtk.Widget:
+        """Default browser, editor and terminal, plus alternatives to install."""
+        group = Adw.PreferencesGroup(title="Applications", description="What Super+W, Super+G and the layout presets open.")
+        row = Adw.ActionRow(title="Default applications", subtitle="Browser, editor and terminal", activatable=True)
+        row.add_suffix(Gtk.Image.new_from_icon_name("go-next-symbolic"))
+        row.connect("activated", lambda _r: launch(["moltenarch-apps", "menu"]))
+        group.add(row)
+        alternatives = [
+            ("Chromium", "Browser", ["chromium"]),
+            ("Helix", "Modal editor in the terminal", ["helix"]),
+            ("foot", "Light Wayland terminal (Sway edition)", ["foot"]),
+            ("zathura", "Document viewer in the theme's colours", ["zathura", "zathura-pdf-mupdf"]),
+        ]
+        for title, subtitle, packages in alternatives:
+            row = Adw.ActionRow(title=title, subtitle=subtitle)
+            button = Gtk.Button(label="Install", valign=Gtk.Align.CENTER)
+            command = install_command(packages)
+            button.connect("clicked", lambda _b, cmd=command, name=title: run_in_terminal(f"Install {name}", cmd))
+            row.add_suffix(button)
+            row.set_activatable_widget(button)
             group.add(row)
         return group
 
