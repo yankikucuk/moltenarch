@@ -71,6 +71,8 @@ qemu_args=(
 	-device virtio-rng-pci
 	-device virtio-gpu-pci,xres=1920,yres=1080
 	-device qemu-xhci -device usb-kbd -device usb-tablet
+	# A sound card, so the audio device menu has something to list.
+	-device intel-hda -device hda-duplex
 	-netdev "user,id=net0"
 	-device virtio-net-pci,netdev=net0
 	-display none
