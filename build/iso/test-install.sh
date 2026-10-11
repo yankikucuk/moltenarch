@@ -88,7 +88,8 @@ for _ in $(seq 1 50); do [ -S "$SERIAL_SOCKET" ] && break; sleep 0.2; done
 driver_options=()
 [ "$ENCRYPT" = true ] && driver_options+=(--encrypt)
 [ "$REUSE" = true ] && driver_options+=(--reuse)
-python3 "$ISO_DIR/drive-install.py" "$LOG" "$SERIAL_SOCKET" "${driver_options[@]}"
+# ${driver_options[@]+...}: an empty array is an unbound variable for macOS bash 3.2.
+python3 "$ISO_DIR/drive-install.py" "$LOG" "$SERIAL_SOCKET" ${driver_options[@]+"${driver_options[@]}"}
 wait "$install_qemu_pid" || true
 trap - EXIT
 
