@@ -271,6 +271,8 @@ class WelcomeWindow(Adw.ApplicationWindow, ThemeChooser):
             ("Bluetooth", "Connect, pair and switch the adapter", ["moltenarch-bluetooth"]),
             ("Sound", "Output and input devices, mute, mixer", ["moltenarch-audio"]),
             ("Bar modules", "Choose what the bar shows on the right", ["moltenarch-bar", "menu"]),
+            ("Power", "Performance profile and idle lock timeouts", ["moltenarch-power", "menu"]),
+            ("Layout presets", "Open editor, terminal and browser on their workspaces", ["moltenarch-preset", "menu"]),
             ("Look and feel", "GTK theme, icons, cursor and fonts", ["lxappearance"]),
             ("Terminal", "kitty, the default terminal", ["kitty"]),
             ("Editor", "neovim in a terminal (Super+G)", ["kitty", "--title", "nvim", "-e", "nvim"]),
@@ -297,9 +299,9 @@ class WelcomeWindow(Adw.ApplicationWindow, ThemeChooser):
 
     def build_updates_group(self) -> Gtk.Widget:
         group = Adw.PreferencesGroup(title="Updates")
-        self.updates_row = Adw.ActionRow(title="Checking for updates…", subtitle="pacman -Syu in a terminal installs them")
+        self.updates_row = Adw.ActionRow(title="Checking for updates…", subtitle="moltenarch-update installs them in a terminal and says when to restart")
         button = Gtk.Button(label="Update", valign=Gtk.Align.CENTER)
-        button.connect("clicked", lambda _b: launch(["kitty", "--title", "MoltenArch update", "-e", "bash", "-c", "sudo pacman -Syu; echo; read -rp 'Press Enter to close'"]))
+        button.connect("clicked", lambda _b: run_in_terminal("MoltenArch update", "moltenarch-update"))
         self.updates_row.add_suffix(button)
         group.add(self.updates_row)
         GLib.Thread.new("updates", self.count_updates)
