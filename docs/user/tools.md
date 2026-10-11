@@ -20,8 +20,23 @@
   adapter off. Nothing is shown on machines without an adapter.
 - **Bar modules**: Super+M (or the welcome window) toggles what the right
   side of the bar shows: keyboard layout, Bluetooth, network, volume,
-  battery, CPU, memory, media player, tray, power menu. The choice is kept
-  in `~/.config/moltenarch/bar.conf` and applies to polybar and waybar.
+  battery, power profile, CPU, memory, media player, pending updates, tray,
+  power menu. The choice is kept in `~/.config/moltenarch/bar.conf` and
+  applies to polybar and waybar.
+- **Power**: Super+Shift+X picks the performance profile (through
+  power-profiles-daemon, or the CPU governor where no daemon runs) and how
+  long the session may sit idle before it locks and the screen turns off
+  (`~/.config/moltenarch/power.conf`). The bar can show the profile.
+- **Updates**: Super+U runs `moltenarch-update` in a terminal: it lists what
+  is pending, runs `pacman -Syu`, renders the theme again and tells you when
+  a new kernel needs a restart. The bar's updates module shows the pending
+  count (refreshed every half hour) and the restart hint.
+- **Drop-down terminal**: Super+` shows or hides one floating terminal that
+  keeps running between uses.
+- **Layout presets**: Super+Shift+D opens editor, terminal and browser on
+  their workspaces in one go (`dev`, `web`, `notes`, `monitor`); programs
+  are assigned to workspaces in `~/.config/i3/config.d/30-assignments.conf`
+  (Sway: `~/.config/sway/config.d/30-assignments.conf`, bspwm: `bspwmrc`).
 - **Brightness**: the brightness keys show an on-screen indicator.
 - **Battery**: the bar shows the charge; notifications warn at 20 % and
   10 % and once when charged.

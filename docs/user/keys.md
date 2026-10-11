@@ -20,6 +20,10 @@ Command key. **Super+F1** shows this list inside the session, searchable.
 | Super+Shift+B | Bluetooth devices |
 | Super+Shift+A | Audio output and input devices |
 | Super+M | Choose the bar's modules |
+| Super+` | Drop-down terminal (show / hide) |
+| Super+Shift+D | Layout presets (editor + terminal + browser and others) |
+| Super+U | System update in a terminal |
+| Super+Shift+X | Power profile and idle lock timeouts |
 | Super+L | Lock the screen |
 | Super+T / Super+Shift+T | Theme menu / next theme |
 | Super+Shift+I | Installer (live system) |

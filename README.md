@@ -19,6 +19,7 @@ Status: early development. Nothing is released yet.
 | ![Welcome window](docs/screenshots/welcome.jpg) | ![Firefox, themed](docs/screenshots/firefox.jpg) |
 | ![i3 edition, Honey theme](docs/screenshots/i3-honey.jpg) | ![Installed system, Teal carried over from the live session](docs/screenshots/installed-login.jpg) |
 | ![First-run wizard, bar modules page](docs/screenshots/first-run-wizard.jpg) | ![Audio device menu](docs/screenshots/audio-menu.jpg) |
+| ![Layout preset "dev": editor and terminal, browser on workspace 2](docs/screenshots/preset-dev.jpg) | ![Bar with the power profile module](docs/screenshots/bar-profile.jpg) |
 
 Every image comes from the automated QEMU tests in `build/iso/`.
 
