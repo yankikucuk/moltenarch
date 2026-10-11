@@ -1,0 +1,15 @@
+# Takes a btrfs snapshot of the root before every pacman transaction, on
+# systems installed with snapshots (a btrfs /.snapshots). Elsewhere the
+# command exits at once. The newest five automatic snapshots are kept.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Taking a btrfs snapshot of the root (moltenarch-snapshot)...
+When = PreTransaction
+Exec = /usr/bin/moltenarch-snapshot auto
+AbortOnFail

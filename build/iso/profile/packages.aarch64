@@ -17,6 +17,7 @@ efibootmgr
 # Installation tooling
 arch-install-scripts
 btrfs-progs
+zram-generator
 cryptsetup
 dosfstools
 e2fsprogs

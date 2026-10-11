@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Btrfs snapshots of the root subvolume into /.snapshots, which the installer
+# creates as the @snapshots subvolume when snapshots are chosen. A pacman
+# hook takes one before every transaction; the command also serves by hand.
+# On systems without a btrfs /.snapshots every subcommand exits quietly.
+#
+# Usage: moltenarch-snapshot [auto|take [name]|list|delete <name>|rollback-help]
+#   auto           snapshot named pre-pacman-<date>, keeping the newest 5
+#                  (the pacman hook runs this)
+#   take [name]    read-only snapshot of / as /.snapshots/<name>
+#                  (default name: manual-<date>)
+#   list           the snapshots, newest last
+#   delete <name>  remove one snapshot
+#   rollback-help  how to boot an older snapshot from the live ISO
+
+set -euo pipefail
+
+SNAPSHOTS="/.snapshots"
+KEEP_AUTO=5
+
+have_snapshots() {
+	[[ -d "$SNAPSHOTS" ]] && findmnt -n -t btrfs "$SNAPSHOTS" >/dev/null 2>&1
+}
+
+need_root() {
+	[[ "$(id -u)" -eq 0 ]] || { echo "moltenarch-snapshot: run as root (sudo)" >&2; exit 1; }
+}
+
+take() {
+	local name="${1:-manual-$(date '+%Y-%m-%d_%H-%M-%S')}"
+	need_root
+	[[ ! -e "$SNAPSHOTS/$name" ]] || { echo "moltenarch-snapshot: $name exists" >&2; exit 1; }
+	btrfs subvolume snapshot -r / "$SNAPSHOTS/$name" >/dev/null
+	echo "snapshot $name taken"
+}
+
+auto() {
+	need_root
+	take "pre-pacman-$(date '+%Y-%m-%d_%H-%M-%S')"
+	# Keep the newest KEEP_AUTO automatic snapshots; names sort by date.
+	local old
+	while read -r old; do
+		[[ -n "$old" ]] || continue
+		btrfs subvolume delete "$old" >/dev/null && echo "snapshot $(basename "$old") removed"
+	done < <(find "$SNAPSHOTS" -mindepth 1 -maxdepth 1 -name 'pre-pacman-*' | sort | head -n -"$KEEP_AUTO")
+}
+
+list() {
+	find "$SNAPSHOTS" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort
+}
+
+delete() {
+	need_root
+	[[ -d "$SNAPSHOTS/$1" ]] || { echo "moltenarch-snapshot: no snapshot named $1" >&2; exit 1; }
+	btrfs subvolume delete "$SNAPSHOTS/$1" >/dev/null
+	echo "snapshot $1 removed"
+}
+
+rollback_help() {
+	cat <<'HELP'
+To go back to a snapshot, boot the MoltenArch live ISO, open a terminal and:
+
+  mount /dev/<root partition> /mnt            # the btrfs volume, no subvol=
+  mv /mnt/@ /mnt/@broken
+  btrfs subvolume snapshot /mnt/@snapshots/<name> /mnt/@
+  umount /mnt
+  reboot
+
+/mnt/@broken keeps the current state; delete it later with
+`btrfs subvolume delete`. Encrypted disks are opened first with
+`cryptsetup open /dev/<partition> cryptroot` and mounted from /dev/mapper/cryptroot.
+HELP
+}
+
+if ! have_snapshots; then
+	case "${1:-auto}" in
+		rollback-help) rollback_help ;;
+		*) exit 0 ;;
+	esac
+	exit 0
+fi
+
+case "${1:-auto}" in
+	auto) auto ;;
+	take) take "${2:-}" ;;
+	list) list ;;
+	delete) [[ $# -eq 2 ]] || { echo "usage: moltenarch-snapshot delete <name>" >&2; exit 1; }; delete "$2" ;;
+	rollback-help) rollback_help ;;
+	-h|--help) sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+	*) echo "usage: moltenarch-snapshot [auto|take [name]|list|delete <name>|rollback-help]" >&2; exit 1 ;;
+esac

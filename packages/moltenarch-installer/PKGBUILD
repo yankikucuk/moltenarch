@@ -13,7 +13,7 @@ url="https://github.com/yankikucuk/moltenarch"
 license=('GPL-3.0-or-later')
 depends=(
 	'arch-install-scripts' 'gptfdisk' 'parted' 'util-linux'
-	'dosfstools' 'e2fsprogs' 'btrfs-progs' 'cryptsetup' 'rsync' 'efibootmgr'
+	'dosfstools' 'e2fsprogs' 'btrfs-progs' 'cryptsetup' 'rsync' 'efibootmgr' 'zram-generator'
 )
 makedepends=('go')
 options=('!strip')

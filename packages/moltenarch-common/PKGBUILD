@@ -64,6 +64,8 @@ package() {
 	# (the file itself belongs to the bash package).
 	install -Dm644 "$srcdir/shell/bashrc" "$share/shell/bashrc"
 	install -Dm644 "$srcdir/hooks-pacman/90-moltenarch-skel-bashrc.hook" "$pkgdir/usr/share/libalpm/hooks/90-moltenarch-skel-bashrc.hook"
+	# Btrfs snapshot before every pacman transaction (no-op without /.snapshots).
+	install -Dm644 "$srcdir/hooks-pacman/92-moltenarch-snapshot.hook" "$pkgdir/usr/share/libalpm/hooks/92-moltenarch-snapshot.hook"
 	# Re-applies the login and boot screen theme after those packages upgrade.
 	install -Dm644 "$srcdir/hooks-pacman/91-moltenarch-system-theme.hook" "$pkgdir/usr/share/libalpm/hooks/91-moltenarch-system-theme.hook"
 
