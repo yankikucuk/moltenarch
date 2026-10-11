@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# Layout presets: open a set of programs on their workspaces in one go,
+# through the window manager's IPC (i3-msg, swaymsg or bspc). Bound to
+# Super+Shift+D.
+#
+# Usage: moltenarch-preset [menu|list|<preset>]
+#   dev      workspace 1: editor (neovim) with a terminal beside it;
+#            workspace 2: browser
+#   web      workspace 1: terminal; workspace 2: browser
+#   notes    workspace 1: editor full screen; workspace 2: browser
+#   monitor  workspace 1: btop beside a terminal
+#
+# Presets open programs; they never close what is already running.
+
+set -euo pipefail
+
+TERMINAL="${TERMINAL:-kitty}"
+BROWSER="${BROWSER:-firefox}"
+EDITOR_COMMAND="$TERMINAL --title nvim -e nvim"
+
+die() {
+	printf 'moltenarch-preset: %s\n' "$*" >&2
+	exit 1
+}
+
+usage() {
+	sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+}
+
+# One command runner for the three window managers.
+if [[ -n "${SWAYSOCK:-}" ]]; then
+	WM=sway
+elif [[ -n "${I3SOCK:-}" ]] || pgrep -x i3 >/dev/null; then
+	WM=i3
+elif pgrep -x bspwm >/dev/null; then
+	WM=bspwm
+else
+	die "no supported window manager running"
+fi
+
+workspace() {
+	case "$WM" in
+		sway) swaymsg -q "workspace number $1" ;;
+		i3) i3-msg -q "workspace number $1" ;;
+		bspwm) bspc desktop -f "^$1" ;;
+	esac
+}
+
+split_horizontal() {
+	case "$WM" in
+		sway) swaymsg -q "split h" ;;
+		i3) i3-msg -q "split h" ;;
+		bspwm) : ;;  # bspwm splits new windows by itself
+	esac
+}
+
+# Starts a program and waits for a window to appear, so the next one lands
+# where intended (the split or the workspace set just before).
+open() {
+	case "$WM" in
+		sway) swaymsg -q "exec $1" ;;
+		i3) i3-msg -q "exec --no-startup-id $1" ;;
+		bspwm) (setsid bash -c "$1" >/dev/null 2>&1 &) ;;
+	esac
+	sleep 1.5
+}
+
+preset_dev() {
+	workspace 1
+	open "$EDITOR_COMMAND"
+	split_horizontal
+	open "$TERMINAL"
+	workspace 2
+	open "$BROWSER"
+	workspace 1
+}
+
+preset_web() {
+	workspace 1
+	open "$TERMINAL"
+	workspace 2
+	open "$BROWSER"
+}
+
+preset_notes() {
+	workspace 1
+	open "$EDITOR_COMMAND"
+	workspace 2
+	open "$BROWSER"
+	workspace 1
+}
+
+preset_monitor() {
+	workspace 1
+	open "$TERMINAL --title btop -e btop"
+	split_horizontal
+	open "$TERMINAL"
+}
+
+PRESETS=(dev web notes monitor)
+declare -A DESCRIPTIONS=(
+	[dev]="Editor and terminal, browser on workspace 2"
+	[web]="Terminal, browser on workspace 2"
+	[notes]="Editor alone, browser on workspace 2"
+	[monitor]="btop beside a terminal"
+)
+
+menu() {
+	local entries="" preset choice
+	for preset in "${PRESETS[@]}"; do
+		entries+="$preset  ·  ${DESCRIPTIONS[$preset]}"$'\n'
+	done
+	choice="$(printf '%s' "$entries" | moltenarch-menu --prompt "Layout" || true)"
+	[[ -n "$choice" ]] || exit 0
+	"preset_${choice%%  *}"
+}
+
+case "${1:-menu}" in
+	menu) menu ;;
+	list) for preset in "${PRESETS[@]}"; do printf '%-8s %s\n' "$preset" "${DESCRIPTIONS[$preset]}"; done ;;
+	dev|web|notes|monitor) "preset_$1" ;;
+	-h|--help) usage ;;
+	*) usage; exit 1 ;;
+esac

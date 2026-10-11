@@ -34,6 +34,8 @@ bspc rule -a Blueman-manager state=floating center=true
 bspc rule -a Lxappearance state=floating center=true
 bspc rule -a moltenarch-installer state=floating center=true
 bspc rule -a moltenarch-welcome state=floating center=true
+# Drop-down terminal (moltenarch-scratchpad): floating, sticky, hidden until shown.
+bspc rule -a scratchpad state=floating sticky=on center=true rectangle=1400x800+0+0
 
 # Autostart only on the first run of this rc, not on reloads.
 if [[ -z "${MOLTENARCH_BSPWM_STARTED:-}" ]]; then
