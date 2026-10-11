@@ -17,6 +17,9 @@ Command key. **Super+F1** shows this list inside the session, searchable.
 | Super+G | Editor (neovim in a terminal) |
 | Super+X | Power menu |
 | Super+N | Wi-Fi picker |
+| Super+Shift+B | Bluetooth devices |
+| Super+Shift+A | Audio output and input devices |
+| Super+M | Choose the bar's modules |
 | Super+L | Lock the screen |
 | Super+T / Super+Shift+T | Theme menu / next theme |
 | Super+Shift+I | Installer (live system) |

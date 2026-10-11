@@ -18,6 +18,7 @@ Status: early development. Nothing is released yet.
 | ![Login screen](docs/screenshots/login.jpg) | ![Lock screen](docs/screenshots/lock.jpg) |
 | ![Welcome window](docs/screenshots/welcome.jpg) | ![Firefox, themed](docs/screenshots/firefox.jpg) |
 | ![i3 edition, Honey theme](docs/screenshots/i3-honey.jpg) | ![Installed system, Teal carried over from the live session](docs/screenshots/installed-login.jpg) |
+| ![First-run wizard, bar modules page](docs/screenshots/first-run-wizard.jpg) | ![Audio device menu](docs/screenshots/audio-menu.jpg) |
 
 Every image comes from the automated QEMU tests in `build/iso/`.
 

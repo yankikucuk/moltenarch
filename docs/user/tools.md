@@ -1,14 +1,27 @@
 # Everyday tools
 
+- **First login** on an installed system opens a short wizard: theme (and
+  whether the login and boot screens follow it), bar modules, network,
+  updates and developer packages. Everything it does can be changed later;
+  `moltenarch-welcome --first-run` opens it again.
 - **Welcome window** (application menu, or automatically at login until you
   turn it off): installer on the live system, theme picker, key list, Wi-Fi,
-  sound, look and feel, terminal, and a count of pending updates with an
-  *Update* button that runs `sudo pacman -Syu` in a terminal.
+  Bluetooth, sound devices, bar modules, look and feel, terminal, developer
+  packages, and a count of pending updates with an *Update* button that
+  runs `sudo pacman -Syu` in a terminal.
 - **Network**: the bar shows the connection (Wi-Fi name or wired address)
   with live upload and download rates; clicking it opens the Wi-Fi picker,
   also on Super+N.
-- **Sound**: the bar shows the volume; click for the mixer (pavucontrol),
-  right-click to mute. Media keys work out of the box.
+- **Sound**: the bar shows the volume; click (or Super+Shift+A) for the
+  device menu: pick the default output or input, mute, open the mixer.
+  Right-click mutes. Media keys work out of the box.
+- **Bluetooth**: the bar shows the adapter and the connected device; click
+  (or Super+Shift+B) to connect, disconnect, pair a new device or switch the
+  adapter off. Nothing is shown on machines without an adapter.
+- **Bar modules**: Super+M (or the welcome window) toggles what the right
+  side of the bar shows: keyboard layout, Bluetooth, network, volume,
+  battery, CPU, memory, media player, tray, power menu. The choice is kept
+  in `~/.config/moltenarch/bar.conf` and applies to polybar and waybar.
 - **Brightness**: the brightness keys show an on-screen indicator.
 - **Battery**: the bar shows the charge; notifications warn at 20 % and
   10 % and once when charged.

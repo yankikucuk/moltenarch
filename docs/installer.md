@@ -36,7 +36,8 @@ The theme applied in the live session carries over: the first user's home is
 rendered with it and `moltenarch-system-theme` makes the login screen and
 the boot splash follow it before the initramfs is built. A theme made from a
 picture exists only in the live user's home, so the default (Rose) is used
-in that case.
+in that case. The first login opens the first-run wizard of the welcome
+window (docs/user/tools.md).
 
 ## User interface
 
