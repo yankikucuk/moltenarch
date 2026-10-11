@@ -5,8 +5,10 @@ and changes only the pastel accent. Twenty ship with MoltenArch: Rose, Mint,
 Lavender, Peach, Sky, Lemon, Coral, Lilac, Sage, Sand, Aqua, Teal,
 Pistachio, Honey, Mauve, Orchid, Periwinkle, Slate, Moss and Cocoa; more
 come from your own pictures (below). A theme sets the accent everywhere at once:
-window borders, the bar, the launcher and menus, terminal colours,
-notifications, GTK applications, the lock screen and the wallpaper. The
+window borders, the bar, the launcher and menus, terminal colours (kitty,
+alacritty, foot), notifications, GTK and Qt applications (through qt6ct),
+btop, lazygit, git's delta pager, zathura, neovim, tmux, Firefox, the lock
+screen and the wallpaper. The
 typeface is Roboto Mono (its Nerd Font build) system-wide.
 
 ## Switching
@@ -41,8 +43,9 @@ configuration files, which a theme change never touches.
 ## Adding a theme
 
 - From a picture: `moltenarch-theme-from-image photo.jpg [name]` takes the
-  dominant colour as the accent, uses the picture as wallpaper and applies
-  the result. Such themes live in `~/.local/share/moltenarch/themes/`.
+  dominant colour as the accent, builds the sixteen terminal colours from
+  the picture's hues (kept readable on the dark base), uses the picture as
+  wallpaper and applies the result. Such themes live in `~/.local/share/moltenarch/themes/`.
 - By hand: copy a directory from `/usr/share/moltenarch/themes/` into
   `~/.local/share/moltenarch/themes/`, edit the accent colours and the
   wallpaper path, then `moltenarch-theme apply <name>`. A user theme with

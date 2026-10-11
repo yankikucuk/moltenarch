@@ -47,6 +47,12 @@
   theme's blurred wallpaper is shown.
 - **Notifications**: Super+Shift+N brings the last one back, Super+Ctrl+N
   clears them.
+- **Default applications**: Super+W opens the browser, Super+G the editor
+  (in the terminal when it is a terminal editor); Super+Shift+W or the
+  welcome window picks which ones from what is installed (Firefox or
+  Chromium; neovim or Helix; kitty, alacritty or foot). The choice lives
+  in `~/.config/moltenarch/apps.conf`; layout presets and the drop-down
+  terminal follow it, and links open in the chosen browser.
 - **Developer tools**: git with delta, gh, lazygit, base-devel, python,
   node, go, neovim (Super+G), tmux, ripgrep, fd, fzf, bat, eza, zoxide,
   jq, btop. Docker, clang, cmake, rustup and more are one `pacman -S` away.

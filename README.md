@@ -69,6 +69,7 @@ cd build/vm
 cd ../repo && ./build-packages-in-vm.sh   # builds the MoltenArch packages
 cd ../iso && ./build-iso-in-vm.sh         # builds the live ISO
 ./run-all-tests.sh                         # boots, tours and installs it in QEMU
+../lint.sh                                 # shellcheck, python compile, gofmt and go vet
 cd ../release && ./make-release.sh 2026.10.10   # tested, signed release (docs/release.md)
 ```
 
