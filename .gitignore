@@ -24,3 +24,7 @@ build/repo/out/
 # Script logs and Python caches.
 build/repo/*.log
 __pycache__/
+
+# Release outputs and build logs of make-release.sh.
+build/release/out/
+build/release/*.log
