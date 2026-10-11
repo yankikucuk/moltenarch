@@ -22,6 +22,8 @@ if [[ -f "$CONFIG_HOME/moltenarch/display.conf" ]]; then
 fi
 [[ -f "$CONFIG_HOME/kanshi/config" ]] && start_once kanshi
 moltenarch-clipboard watch
+# waybar includes the right-side module list that moltenarch-bar writes.
+moltenarch-bar write >/dev/null
 start_once waybar
 start_once dunst
 start_once moltenarch-battery-watch

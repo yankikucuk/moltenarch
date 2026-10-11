@@ -7,7 +7,9 @@
     "spacing": 8,
     "modules-left": ["sway/workspaces", "sway/window"],
     "modules-center": ["clock"],
-    "modules-right": ["sway/language", "network", "pulseaudio", "battery", "tray", "custom/power"],
+    // The right side comes from the file moltenarch-bar (Super+M) generates;
+    // the session autostart writes it before waybar starts.
+    "include": ["~/.config/moltenarch/waybar-modules.jsonc"],
     "sway/workspaces": {
         "disable-scroll": true,
         "all-outputs": false,
@@ -32,9 +34,22 @@
         "format": "{icon} {volume}%",
         "format-muted": "󰝟 muted",
         "format-icons": { "default": ["󰕿", "󰖀", "󰕾"] },
-        "on-click": "pavucontrol",
+        "on-click": "moltenarch-audio",
         "on-click-right": "moltenarch-volume mute"
     },
+    "bluetooth": {
+        "format": "󰂯",
+        "format-connected": "󰂱 {device_alias}",
+        "format-off": "󰂲",
+        "format-disabled": "",
+        "format-no-controller": "",
+        "tooltip-format-connected": "{device_enumerate}",
+        "on-click": "moltenarch-bluetooth",
+        "on-click-right": "moltenarch-bluetooth toggle"
+    },
+    "cpu": { "format": "󰻠 {usage}%", "interval": 2 },
+    "memory": { "format": "󰍛 {percentage}%", "interval": 5 },
+    "mpris": { "format": "󰝚 {title}", "title-len": 30, "on-click": "play-pause" },
     "battery": {
         "states": { "warning": 25, "critical": 10 },
         "format": "{icon} {capacity}%",
