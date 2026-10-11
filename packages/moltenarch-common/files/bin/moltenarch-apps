@@ -76,19 +76,21 @@ set_role() {
 	notify-send -a MoltenArch -i preferences-desktop "${LABELS[$role]}" "$command" 2>/dev/null || true
 }
 
-# Terminal editors need a terminal around them.
+# Terminal editors need a terminal around them. A chosen command may carry
+# arguments, so it is split into words before it runs.
 open_role() {
-	local role="$1" command
+	local role="$1" command words
 	known_role "$role"
 	command="$(command_for "$role")"
+	read -r -a words <<<"$command"
 	case "$role" in
 		editor)
-			case "${command%% *}" in
-				nvim|helix|hx|vim|nano) exec "$(command_for terminal)" --title "${command%% *}" -e $command ;;
-				*) exec $command ;;
+			case "${words[0]}" in
+				nvim|helix|hx|vim|nano) exec "$(command_for terminal)" --title "${words[0]}" -e "${words[@]}" ;;
+				*) exec "${words[@]}" ;;
 			esac
 			;;
-		*) exec $command ;;
+		*) exec "${words[@]}" ;;
 	esac
 }
 

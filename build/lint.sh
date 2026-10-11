@@ -2,9 +2,9 @@
 # Static checks for the whole repository, run on the Mac before a release
 # (make-release.sh refuses to continue when they fail) and by hand any time:
 #
-#   shellcheck   every bash script (build tools, package commands, hooks)
-#   python       byte-compiles every Python file and command
-#   go           gofmt and go vet on the installer
+#   bash     shellcheck on every bash script (build tools, commands, hooks)
+#   python   byte-compiles every Python file and command
+#   go       gofmt and go vet on the installer
 #
 # Usage: lint.sh
 # Exit code 0 means everything passed; findings are printed as they come.
