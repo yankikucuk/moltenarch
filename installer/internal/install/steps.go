@@ -184,11 +184,20 @@ func (i *Installer) format() error {
 		if _, err := i.Runner.Run("mkfs.btrfs", "-f", "-L", "MoltenArch", i.rootDevice); err != nil {
 			return err
 		}
-		// Subvolumes for root and home, created through a temporary mount.
+		// Subvolumes for root and home, created through a temporary mount
+		// of the volume's top level (the target directory is made here;
+		// mount() comes later).
+		if _, err := i.Runner.Run("mkdir", "-p", i.Target); err != nil {
+			return err
+		}
 		if _, err := i.Runner.Run("mount", i.rootDevice, i.Target); err != nil {
 			return err
 		}
-		for _, subvolume := range []string{"@", "@home"} {
+		subvolumes := []string{"@", "@home"}
+		if i.Plan.Snapshots {
+			subvolumes = append(subvolumes, "@snapshots")
+		}
+		for _, subvolume := range subvolumes {
 			if _, err := i.Runner.Run("btrfs", "subvolume", "create", filepath.Join(i.Target, subvolume)); err != nil {
 				return err
 			}
@@ -214,6 +223,14 @@ func (i *Installer) mount() error {
 		}
 		if _, err := i.Runner.Run("mount", "-o", "subvol=@home,compress=zstd,noatime", i.rootDevice, filepath.Join(i.Target, "home")); err != nil {
 			return err
+		}
+		if i.Plan.Snapshots {
+			if _, err := i.Runner.Run("mkdir", "-p", filepath.Join(i.Target, ".snapshots")); err != nil {
+				return err
+			}
+			if _, err := i.Runner.Run("mount", "-o", "subvol=@snapshots,compress=zstd,noatime", i.rootDevice, filepath.Join(i.Target, ".snapshots")); err != nil {
+				return err
+			}
 		}
 	} else {
 		if _, err := i.Runner.Run("mount", i.rootDevice, i.Target); err != nil {
@@ -293,7 +310,10 @@ func (i *Installer) configure() error {
 	if err != nil {
 		return err
 	}
-	if err := i.write("/etc/fstab", Fstab(plan.Filesystem, "UUID="+rootUUID, espUUID), 0o644); err != nil {
+	if err := i.write("/etc/fstab", Fstab(plan.Filesystem, "UUID="+rootUUID, espUUID, plan.Snapshots, plan.Swap), 0o644); err != nil {
+		return err
+	}
+	if err := i.swap(); err != nil {
 		return err
 	}
 	if err := i.write("/etc/hostname", plan.Hostname+"\n", 0o644); err != nil {
@@ -371,6 +391,28 @@ func (i *Installer) liveTheme() string {
 		}
 	}
 	return name
+}
+
+// swap sets up the chosen swap: zram through zram-generator's config, or
+// a swap file on the root filesystem (ext4; btrfs needs special handling
+// and is refused by Validate).
+func (i *Installer) swap() error {
+	switch i.Plan.Swap {
+	case SwapFile:
+		swapfile := filepath.Join(i.Target, "swapfile")
+		if _, err := i.Runner.Run("fallocate", "-l", SwapFileSize, swapfile); err != nil {
+			return err
+		}
+		if _, err := i.Runner.Run("chmod", "600", swapfile); err != nil {
+			return err
+		}
+		_, err := i.Runner.Run("mkswap", swapfile)
+		return err
+	case SwapNone:
+		return nil
+	default:
+		return i.write("/etc/systemd/zram-generator.conf", ZramGeneratorConf, 0o644)
+	}
 }
 
 func (i *Installer) kernelVersion() (string, error) {

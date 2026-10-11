@@ -35,14 +35,38 @@ const (
 
 // Plan describes one installation completely. It is filled in by the UI and
 // validated before anything is written to disk.
+// SwapMode is how the installed system gets swap space.
+type SwapMode string
+
+const (
+	// SwapZram: a compressed block device in memory (zram-generator), half
+	// the RAM up to 4 GiB. Fast, needs no disk space; the default.
+	SwapZram SwapMode = "zram"
+	// SwapFile: a 4 GiB /swapfile on the root filesystem (ext4 only).
+	SwapFile SwapMode = "file"
+	// SwapNone: no swap at all.
+	SwapNone SwapMode = "none"
+)
+
+// SwapFileSize is the size of /swapfile when SwapFile is chosen.
+const SwapFileSize = "4G"
+
 type Plan struct {
 	Disk          system.Disk
 	DiskMode      DiskMode
 	RootPartition system.Partition // UsePartitions only: formatted as root
 	ESPPartition  system.Partition // UsePartitions only: kept, must be FAT
 	Filesystem    Filesystem
-	Encrypt       bool
-	Passphrase    string
+	Swap          SwapMode
+	// Snapshots: a @snapshots subvolume at /.snapshots that
+	// moltenarch-snapshot and its pacman hook use. Only btrfs acts on it.
+	Snapshots bool
+	// OtherSystems are operating systems found on the disk before the
+	// installation, for the summary (erased with the disk, or kept and
+	// bootable from the shared EFI partition when partitions are reused).
+	OtherSystems []string
+	Encrypt      bool
+	Passphrase   string
 
 	// Optional Wi-Fi joined during installation; the connection profile is
 	// copied to the installed system.
@@ -95,6 +119,15 @@ func (p Plan) Validate() error {
 	if p.Filesystem != Ext4 && p.Filesystem != Btrfs {
 		problems = append(problems, fmt.Sprintf("unsupported filesystem %q", p.Filesystem))
 	}
+	switch p.Swap {
+	case SwapZram, SwapNone, "":
+	case SwapFile:
+		if p.Filesystem != Ext4 {
+			problems = append(problems, "a swap file is only made on ext4; choose zram or none with btrfs")
+		}
+	default:
+		problems = append(problems, fmt.Sprintf("unknown swap mode %q", p.Swap))
+	}
 	if p.Encrypt && len(p.Passphrase) < 8 {
 		problems = append(problems, "the encryption passphrase needs at least 8 characters")
 	}
@@ -146,7 +179,33 @@ func (p Plan) Summary() []string {
 	if p.WifiNetwork.SSID != "" {
 		wifi = p.WifiNetwork.SSID
 	}
+	if len(p.OtherSystems) > 0 {
+		found := strings.Join(p.OtherSystems, ", ")
+		if p.DiskMode == UsePartitions {
+			diskLines = append(diskLines,
+				fmt.Sprintf("Also here:   %s (kept)", found),
+				"             systems with an entry on the EFI partition show in the boot menu")
+		} else {
+			diskLines = append(diskLines, fmt.Sprintf("Also here:   %s — ERASED with the disk", found))
+		}
+	}
+	swap := "zram (half the memory, up to 4 GiB, compressed in RAM)"
+	switch p.Swap {
+	case SwapFile:
+		swap = SwapFileSize + " swap file on the root filesystem"
+	case SwapNone:
+		swap = "none"
+	}
+	snapshots := "no (ext4)"
+	if p.Filesystem == Btrfs {
+		snapshots = "no"
+		if p.Snapshots {
+			snapshots = "@snapshots subvolume; one before every pacman transaction (moltenarch-snapshot)"
+		}
+	}
 	return append(diskLines,
+		fmt.Sprintf("Swap:        %s", swap),
+		fmt.Sprintf("Snapshots:   %s", snapshots),
 		fmt.Sprintf("Encryption:  %s", encryption),
 		fmt.Sprintf("Hostname:    %s", p.Hostname),
 		fmt.Sprintf("User:        %s (sudo via wheel)", p.Username),

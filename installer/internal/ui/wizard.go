@@ -48,6 +48,8 @@ type Wizard struct {
 func New(options Options) *Wizard {
 	w := &Wizard{options: options, progress: progress.New(progress.WithGradient("#f5b8c8", "#f9d5de"))}
 	w.plan.Filesystem = install.Ext4
+	w.plan.Swap = install.SwapZram
+	w.plan.Snapshots = true
 	w.plan.DiskMode = install.EraseDisk
 	w.plan.Locale = "en_US.UTF-8"
 	w.plan.Keymap = "us"
@@ -109,6 +111,9 @@ func (w *Wizard) buildSteps() []step {
 				w.plan.Disk = d
 			}
 		}
+		// What else lives on this disk, for the summary. The dry run of
+		// the tests has no real partitions, so the probe mounts nothing.
+		w.plan.OtherSystems = system.OtherSystems(w.options.Runner, w.plan.Disk)
 	}))
 
 	steps = append(steps, newChoiceStep("Disk layout", "↑↓ move · Enter select · Esc back", []choice{
@@ -162,6 +167,23 @@ func (w *Wizard) buildSteps() []step {
 		{Label: "ext4   — simple and robust (recommended)", Value: string(install.Ext4)},
 		{Label: "btrfs  — snapshots and compression, @ and @home subvolumes", Value: string(install.Btrfs)},
 	}, func(v string) { w.plan.Filesystem = install.Filesystem(v) }))
+
+	swapPick := newChoiceStep("Swap", "↑↓ move · Enter select · Esc back", nil, func(v string) { w.plan.Swap = install.SwapMode(v) })
+	swapPick.choicesFunc = func() []choice {
+		choices := []choice{{Label: "zram   — compressed swap in memory, half the RAM up to 4 GiB (recommended)", Value: string(install.SwapZram)}}
+		if w.plan.Filesystem == install.Ext4 {
+			choices = append(choices, choice{Label: "file   — a 4 GiB /swapfile on the root filesystem", Value: string(install.SwapFile)})
+		}
+		return append(choices, choice{Label: "none   — no swap", Value: string(install.SwapNone)})
+	}
+	steps = append(steps, swapPick)
+
+	snapshotPick := newChoiceStep("Snapshots", "btrfs only · ↑↓ move · Enter select · Esc back", []choice{
+		{Label: "Yes    — @snapshots subvolume, one snapshot before every pacman transaction (recommended)", Value: "yes"},
+		{Label: "No", Value: "no"},
+	}, func(v string) { w.plan.Snapshots = v == "yes" })
+	snapshotPick.skip = func() bool { return w.plan.Filesystem != install.Btrfs }
+	steps = append(steps, snapshotPick)
 
 	steps = append(steps, newChoiceStep("Disk encryption", "↑↓ move · Enter select · Esc back", []choice{
 		{Label: "No encryption", Value: "no"},

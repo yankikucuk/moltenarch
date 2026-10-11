@@ -8,7 +8,7 @@ import (
 )
 
 func TestFstabExt4(t *testing.T) {
-	got := Fstab(Ext4, "UUID=root-uuid", "esp-uuid")
+	got := Fstab(Ext4, "UUID=root-uuid", "esp-uuid", false, SwapZram)
 	for _, want := range []string{"UUID=root-uuid  /  ext4", "UUID=esp-uuid  /boot  vfat"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("fstab missing %q:\n%s", want, got)
@@ -17,9 +17,22 @@ func TestFstabExt4(t *testing.T) {
 }
 
 func TestFstabBtrfsHasSubvolumes(t *testing.T) {
-	got := Fstab(Btrfs, "UUID=root-uuid", "esp-uuid")
-	if !strings.Contains(got, "subvol=@,") || !strings.Contains(got, "subvol=@home,") {
+	got := Fstab(Btrfs, "UUID=root-uuid", "esp-uuid", true, SwapZram)
+	if !strings.Contains(got, "subvol=@,") || !strings.Contains(got, "subvol=@home,") || !strings.Contains(got, "subvol=@snapshots,") {
 		t.Errorf("btrfs fstab lacks subvolumes:\n%s", got)
+	}
+	if strings.Contains(Fstab(Btrfs, "UUID=root-uuid", "esp-uuid", false, SwapZram), "@snapshots") {
+		t.Error("fstab mounts @snapshots although snapshots are off")
+	}
+}
+
+func TestFstabSwapFile(t *testing.T) {
+	got := Fstab(Ext4, "UUID=root-uuid", "esp-uuid", false, SwapFile)
+	if !strings.Contains(got, "/swapfile  none  swap") {
+		t.Errorf("fstab lacks the swap file:\n%s", got)
+	}
+	if strings.Contains(Fstab(Ext4, "UUID=root-uuid", "esp-uuid", false, SwapZram), "swapfile") {
+		t.Error("fstab has a swap file line with zram")
 	}
 }
 

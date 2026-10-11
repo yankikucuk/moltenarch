@@ -182,6 +182,50 @@ func holdsLiveSystem(device lsblkDevice) bool {
 	return false
 }
 
+// OtherSystems names the operating systems found on a disk's partitions:
+// Windows on NTFS partitions, and Linux systems by the PRETTY_NAME of their
+// /etc/os-release, read through a read-only mount. Partitions that cannot
+// be mounted or hold no system are skipped. Used for the summary only.
+func OtherSystems(runner Runner, disk Disk) []string {
+	var found []string
+	for _, partition := range disk.Partitions {
+		switch partition.Filesystem {
+		case "ntfs":
+			found = append(found, "Windows on "+partition.Path)
+		case "ext4", "btrfs", "xfs", "f2fs":
+			if name := linuxSystemName(runner, partition.Path); name != "" {
+				found = append(found, name+" on "+partition.Path)
+			}
+		}
+	}
+	return found
+}
+
+// linuxSystemName mounts the partition read-only and reads PRETTY_NAME.
+func linuxSystemName(runner Runner, device string) string {
+	const probe = "/run/moltenarch-probe"
+	if _, err := runner.Run("mkdir", "-p", probe); err != nil {
+		return ""
+	}
+	if _, err := runner.Run("mount", "-o", "ro", device, probe); err != nil {
+		return ""
+	}
+	defer runner.Run("umount", probe) //nolint:errcheck
+	// A btrfs root usually lives in a subvolume; look there too.
+	for _, candidate := range []string{probe + "/etc/os-release", probe + "/@/etc/os-release"} {
+		output, err := runner.Run("cat", candidate)
+		if err != nil {
+			continue
+		}
+		for _, line := range strings.Split(output, "\n") {
+			if strings.HasPrefix(line, "PRETTY_NAME=") {
+				return strings.Trim(strings.TrimPrefix(line, "PRETTY_NAME="), "\"")
+			}
+		}
+	}
+	return ""
+}
+
 // PartitionPath returns the device path of partition number on disk,
 // following the kernel naming rule: devices whose name ends in a digit
 // (nvme0n1, mmcblk0) get a "p" separator.

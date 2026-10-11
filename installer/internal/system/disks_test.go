@@ -1,6 +1,9 @@
 package system
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 const sampleLsblk = `{"blockdevices": [
   {"path":"/dev/vda","size":34359738368,"type":"disk","model":null,"tran":"virtio","rm":false,"ro":false,"mountpoints":[null],"children":[
@@ -46,5 +49,23 @@ func TestParseDisksFlatList(t *testing.T) {
 	}
 	if len(disks[0].Partitions) != 2 || !disks[0].Partitions[0].IsEFISystem() || disks[0].Partitions[1].Path != "/dev/vda2" {
 		t.Errorf("flat partitions not attached to the disk: %+v", disks[0].Partitions)
+	}
+}
+
+// TestOtherSystems finds Windows by filesystem and Linux by os-release.
+func TestOtherSystems(t *testing.T) {
+	runner := &DryRunner{Outputs: map[string]string{"cat": "NAME=Ubuntu\nPRETTY_NAME=\"Ubuntu 24.04 LTS\"\n"}}
+	disk := Disk{Path: "/dev/sda", Partitions: []Partition{
+		{Path: "/dev/sda1", Filesystem: "vfat", TypeName: "EFI System"},
+		{Path: "/dev/sda2", Filesystem: "ntfs", TypeName: "Microsoft basic data"},
+		{Path: "/dev/sda3", Filesystem: "ext4", TypeName: "Linux filesystem"},
+	}}
+	found := OtherSystems(runner, disk)
+	if len(found) != 2 || found[0] != "Windows on /dev/sda2" || found[1] != "Ubuntu 24.04 LTS on /dev/sda3" {
+		t.Errorf("unexpected systems: %v", found)
+	}
+	commands := strings.Join(runner.Commands, "\n")
+	if !strings.Contains(commands, "mount -o ro /dev/sda3 /run/moltenarch-probe") || !strings.Contains(commands, "umount /run/moltenarch-probe") {
+		t.Errorf("the ext4 partition was not probed read-only:\n%s", commands)
 	}
 }

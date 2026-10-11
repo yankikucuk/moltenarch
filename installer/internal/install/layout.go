@@ -23,7 +23,9 @@ const cryptMapperName = "cryptroot"
 // Fstab renders /etc/fstab for the installed system from partition UUIDs.
 // rootIdentifier is "UUID=..." of the filesystem (inside LUKS when
 // encrypted), espUUID the UUID of the FAT filesystem.
-func Fstab(filesystem Filesystem, rootIdentifier, espUUID string) string {
+// Fstab renders /etc/fstab. snapshots adds the @snapshots subvolume on
+// btrfs; swap adds the swap file line when SwapFile was chosen.
+func Fstab(filesystem Filesystem, rootIdentifier, espUUID string, snapshots bool, swap SwapMode) string {
 	var lines []string
 	lines = append(lines, "# /etc/fstab, written by the MoltenArch installer.")
 	lines = append(lines, "# <device>  <mount>  <type>  <options>  <dump>  <pass>")
@@ -33,12 +35,22 @@ func Fstab(filesystem Filesystem, rootIdentifier, espUUID string) string {
 			fmt.Sprintf("%s  /      btrfs  subvol=@,compress=zstd,noatime  0 0", rootIdentifier),
 			fmt.Sprintf("%s  /home  btrfs  subvol=@home,compress=zstd,noatime  0 0", rootIdentifier),
 		)
+		if snapshots {
+			lines = append(lines, fmt.Sprintf("%s  /.snapshots  btrfs  subvol=@snapshots,compress=zstd,noatime  0 0", rootIdentifier))
+		}
 	default:
 		lines = append(lines, fmt.Sprintf("%s  /  ext4  defaults,noatime  0 1", rootIdentifier))
 	}
 	lines = append(lines, fmt.Sprintf("UUID=%s  /boot  vfat  defaults,umask=0077  0 2", espUUID))
+	if swap == SwapFile {
+		lines = append(lines, "/swapfile  none  swap  defaults  0 0")
+	}
 	return strings.Join(lines, "\n") + "\n"
 }
+
+// ZramGeneratorConf configures zram-generator: one device, half the memory
+// up to 4 GiB, zstd compressed.
+const ZramGeneratorConf = "# Written by the MoltenArch installer; zram-generator reads it at boot.\n[zram0]\nzram-size = min(ram / 2, 4096)\ncompression-algorithm = zstd\n"
 
 // KernelOptions builds the kernel command line for the boot entry.
 // luksUUID is the UUID of the LUKS container when encryption is on.

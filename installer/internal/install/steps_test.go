@@ -20,7 +20,7 @@ func TestInstallerDryRun(t *testing.T) {
 	written := map[string]string{}
 	installer := &Installer{
 		Plan: Plan{
-			Disk: system.Disk{Path: "/dev/nvme0n1", SizeBytes: 64 << 30}, Filesystem: Btrfs, Encrypt: true, Passphrase: "correct horse",
+			Disk: system.Disk{Path: "/dev/nvme0n1", SizeBytes: 64 << 30}, Filesystem: Btrfs, Snapshots: true, Swap: SwapZram, Encrypt: true, Passphrase: "correct horse",
 			Hostname: "wonder", Username: "yanki", UserPassword: "secret", Locale: "tr_TR.UTF-8", Keymap: "trq", Timezone: "Europe/Istanbul",
 		},
 		Runner:   runner,
@@ -41,6 +41,8 @@ func TestInstallerDryRun(t *testing.T) {
 		"cryptsetup luksFormat --type luks2 --batch-mode --key-file - /dev/nvme0n1p2",
 		"mkfs.btrfs -f -L MoltenArch /dev/mapper/cryptroot",
 		"btrfs subvolume create " + filepath.Join(target, "@home"),
+		"btrfs subvolume create " + filepath.Join(target, "@snapshots"),
+		"mount -o subvol=@snapshots,compress=zstd,noatime /dev/mapper/cryptroot " + filepath.Join(target, ".snapshots"),
 		"mkfs.fat -F 32 -n ESP /dev/nvme0n1p1",
 		"rsync -aAXH",
 		"arch-chroot " + target + " useradd -m -G wheel,audio,video,input,storage,network -s /bin/bash yanki",
@@ -111,5 +113,50 @@ func TestPlanValidateUsePartitions(t *testing.T) {
 	err := plan.Validate()
 	if err == nil || !strings.Contains(err.Error(), "must differ") || !strings.Contains(err.Error(), "not FAT") {
 		t.Errorf("expected partition problems, got %v", err)
+	}
+}
+
+// TestSwapChoices checks what each swap mode writes and runs.
+func TestSwapChoices(t *testing.T) {
+	for _, tc := range []struct {
+		swap        SwapMode
+		wantCommand string
+		wantFile    string
+	}{
+		{SwapZram, "", "/etc/systemd/zram-generator.conf"},
+		{SwapFile, "mkswap", ""},
+		{SwapNone, "", ""},
+	} {
+		target := t.TempDir()
+		runner := &system.DryRunner{Outputs: map[string]string{"blkid": "0000-UUID\n", "ls": "7.2.8-1-aarch64-ARCH\n"}}
+		written := map[string]string{}
+		installer := &Installer{
+			Plan: Plan{
+				Disk: system.Disk{Path: "/dev/vda", SizeBytes: 64 << 30}, Filesystem: Ext4, Swap: tc.swap,
+				Hostname: "wonder", Username: "yanki", UserPassword: "secret", Locale: "en_US.UTF-8", Keymap: "us", Timezone: "UTC",
+			},
+			Runner: runner, LiveRoot: "/run/archiso/airootfs", Target: target,
+			WriteFile: func(path string, data []byte, _ os.FileMode) error {
+				relative, _ := filepath.Rel(target, path)
+				written["/"+relative] = string(data)
+				return nil
+			},
+		}
+		if err := installer.Run(); err != nil {
+			t.Fatalf("%s: %v", tc.swap, err)
+		}
+		commands := strings.Join(runner.Commands, "\n")
+		if tc.wantCommand != "" && !strings.Contains(commands, tc.wantCommand) {
+			t.Errorf("%s: commands lack %q", tc.swap, tc.wantCommand)
+		}
+		if tc.swap != SwapFile && strings.Contains(commands, "mkswap") {
+			t.Errorf("%s: a swap file was made", tc.swap)
+		}
+		if tc.wantFile != "" && written[tc.wantFile] == "" {
+			t.Errorf("%s: %s not written", tc.swap, tc.wantFile)
+		}
+		if tc.swap != SwapZram && written["/etc/systemd/zram-generator.conf"] != "" {
+			t.Errorf("%s: zram config written", tc.swap)
+		}
 	}
 }
