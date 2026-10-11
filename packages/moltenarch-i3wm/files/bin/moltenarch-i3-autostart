@@ -31,6 +31,8 @@ start_once dunst
 start_once moltenarch-battery-watch
 start_once nm-applet
 start_once xfce4-power-manager
+# Idle lock and screen off (xset + xss-lock), from ~/.config/moltenarch/power.conf.
+moltenarch-power start-idle
 pgrep -f polkit-gnome-authentication-agent-1 >/dev/null || /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
 
 # Welcome window (moltenarch-welcome); it exits quietly when turned off.

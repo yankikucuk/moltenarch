@@ -29,7 +29,8 @@ start_once dunst
 start_once moltenarch-battery-watch
 start_once nm-applet
 pgrep -f polkit-gnome-authentication-agent-1 >/dev/null || /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
-pgrep -x swayidle >/dev/null || swayidle -w timeout 600 'moltenarch-lock' timeout 900 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' before-sleep 'moltenarch-lock' &
+# Idle lock and screen off, from ~/.config/moltenarch/power.conf.
+pgrep -x swayidle >/dev/null || moltenarch-power start-idle
 
 # Welcome window (moltenarch-welcome); it exits quietly when turned off.
 if command -v moltenarch-welcome >/dev/null 2>&1; then

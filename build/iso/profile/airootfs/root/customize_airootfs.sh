@@ -48,6 +48,7 @@ systemctl enable NetworkManager.service
 systemctl enable systemd-resolved.service
 systemctl enable systemd-timesyncd.service
 systemctl enable bluetooth.service
+systemctl enable power-profiles-daemon.service
 systemctl enable sshd.service
 systemctl enable qemu-guest-agent.service
 systemctl enable serial-getty@ttyAMA0.service

@@ -15,7 +15,7 @@ depends=(
 	'moltenarch-common'
 	'i3-wm' 'i3lock' 'polybar' 'picom' 'hsetroot'
 	'xorg-server' 'xorg-xinit' 'xorg-xrdb' 'xorg-xsetroot' 'xorg-xrandr' 'xorg-xprop'
-	'xf86-input-libinput' 'xsettingsd'
+	'xf86-input-libinput' 'xsettingsd' 'xss-lock' 'xorg-xset'
 	'maim' 'xclip' 'xdotool'
 	'ffmpeg' 'xcolor' 'clipmenu' 'autorandr'
 	'polkit-gnome' 'xfce4-power-manager' 'network-manager-applet'

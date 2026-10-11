@@ -1,0 +1,213 @@
+#!/usr/bin/env bash
+# Power profiles and idle behaviour. Profiles come from power-profiles-daemon
+# (powerprofilesctl) when it runs, otherwise from the cpufreq governor; the
+# idle policy (lock, screen off) lives in ~/.config/moltenarch/power.conf and
+# is applied by the session autostart. Bound to Super+Shift+X; the bar's
+# profile module opens the menu on click.
+#
+# Usage: moltenarch-power [menu|status|list|set <profile>|idle <lock minutes> [screen-off minutes]|start-idle]
+#   menu        pick a profile or the idle timeouts
+#   status      one line for the bar: profile icon and name; empty when the
+#               machine offers no profiles (most virtual machines)
+#   list        available profiles, the active one marked
+#   set         switch to performance, balanced or power-saver
+#   idle        lock after N minutes (0 = never), screen off after M minutes
+#   start-idle  start the idle handler for this session (autostart)
+
+set -euo pipefail
+
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+CONFIG_FILE="$CONFIG_HOME/moltenarch/power.conf"
+DEFAULT_LOCK_MINUTES=10
+DEFAULT_SCREEN_OFF_MINUTES=15
+
+declare -A ICONS=([performance]="󰓅" [balanced]="󰾅" [power-saver]="󰾆")
+declare -A LABELS=([performance]="Performance" [balanced]="Balanced" [power-saver]="Power saver")
+
+menu() { moltenarch-menu --prompt "$1"; }
+notify() { notify-send -a MoltenArch -i battery "$1" "$2"; }
+
+die() {
+	printf 'moltenarch-power: %s\n' "$*" >&2
+	exit 1
+}
+
+usage() {
+	sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+}
+
+# ---- profiles ------------------------------------------------------------------
+
+have_daemon() { command -v powerprofilesctl >/dev/null && powerprofilesctl get >/dev/null 2>&1; }
+governor_file() { ls /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || true; }
+
+# Profiles this machine can switch between, one per line.
+available_profiles() {
+	if have_daemon; then
+		powerprofilesctl list 2>/dev/null | grep -oE '^[ *]+[a-z-]+:' | tr -d ' *:'
+	elif [[ -n "$(governor_file)" ]]; then
+		local governors
+		governors="$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_available_governors 2>/dev/null || true)"
+		[[ " $governors " == *" performance "* ]] && echo performance
+		[[ " $governors " == *" schedutil "* || " $governors " == *" ondemand "* ]] && echo balanced
+		[[ " $governors " == *" powersave "* ]] && echo power-saver
+	fi
+}
+
+current_profile() {
+	if have_daemon; then
+		powerprofilesctl get 2>/dev/null
+	elif [[ -n "$(governor_file)" ]]; then
+		case "$(cat "$(governor_file)")" in
+			performance) echo performance ;;
+			powersave) echo power-saver ;;
+			*) echo balanced ;;
+		esac
+	fi
+}
+
+set_profile() {
+	local profile="$1"
+	[[ -n "${LABELS[$profile]:-}" ]] || die "unknown profile '$profile' (performance, balanced, power-saver)"
+	if have_daemon; then
+		powerprofilesctl set "$profile"
+	elif [[ -n "$(governor_file)" ]]; then
+		local governor
+		case "$profile" in
+			performance) governor=performance ;;
+			power-saver) governor=powersave ;;
+			*) governor=schedutil ;;
+		esac
+		# The governor files are root-owned; pkexec asks for the password once.
+		pkexec sh -c "for f in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do echo $governor > \$f; done"
+	else
+		die "this machine offers no power profiles"
+	fi
+	notify "Power profile" "${LABELS[$profile]}"
+}
+
+status() {
+	local profile
+	profile="$(current_profile)"
+	[[ -n "$profile" ]] || exit 0
+	printf '%s %s\n' "${ICONS[$profile]:-󰾅}" "${LABELS[$profile]:-$profile}"
+}
+
+list_profiles() {
+	local profile current
+	current="$(current_profile)"
+	while read -r profile; do
+		[[ -n "$profile" ]] || continue
+		if [[ "$profile" == "$current" ]]; then
+			printf '* %s\n' "$profile"
+		else
+			printf '  %s\n' "$profile"
+		fi
+	done < <(available_profiles)
+}
+
+# ---- idle policy -----------------------------------------------------------------
+
+load_idle() {
+	LOCK_MINUTES="$DEFAULT_LOCK_MINUTES"
+	SCREEN_OFF_MINUTES="$DEFAULT_SCREEN_OFF_MINUTES"
+	if [[ -f "$CONFIG_FILE" ]]; then
+		# shellcheck source=/dev/null
+		source "$CONFIG_FILE"
+	fi
+}
+
+save_idle() {
+	install -d "$(dirname "$CONFIG_FILE")"
+	{
+		echo "# Idle policy chosen with moltenarch-power; minutes, 0 means never."
+		echo "LOCK_MINUTES=$1"
+		echo "SCREEN_OFF_MINUTES=$2"
+	} >"$CONFIG_FILE"
+}
+
+set_idle() {
+	local lock="$1" screen_off="${2:-}"
+	[[ "$lock" =~ ^[0-9]+$ ]] || die "lock minutes must be a number"
+	load_idle
+	[[ -n "$screen_off" ]] || screen_off="$SCREEN_OFF_MINUTES"
+	[[ "$screen_off" =~ ^[0-9]+$ ]] || die "screen-off minutes must be a number"
+	save_idle "$lock" "$screen_off"
+	start_idle
+	if [[ "$lock" -eq 0 ]]; then
+		notify "Idle" "Never locks; screen off after $screen_off min"
+	else
+		notify "Idle" "Lock after $lock min, screen off after $screen_off min"
+	fi
+}
+
+# Starts (or restarts) the idle handler of the running session from the
+# policy: swayidle on Wayland, xset timeouts plus xss-lock on X11.
+start_idle() {
+	load_idle
+	local lock_seconds=$((LOCK_MINUTES * 60)) off_seconds=$((SCREEN_OFF_MINUTES * 60))
+	if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+		pkill -u "$(id -u)" -x swayidle 2>/dev/null || true
+		local arguments=(-w before-sleep moltenarch-lock)
+		[[ "$lock_seconds" -gt 0 ]] && arguments+=(timeout "$lock_seconds" moltenarch-lock)
+		if [[ "$off_seconds" -gt 0 ]]; then
+			arguments+=(timeout "$off_seconds" 'swaymsg "output * power off"' resume 'swaymsg "output * power on"')
+		fi
+		(swayidle "${arguments[@]}" >/dev/null 2>&1 &)
+	elif [[ -n "${DISPLAY:-}" ]]; then
+		# X screen saver timeout drives xss-lock; DPMS turns the screen off.
+		xset s "$lock_seconds" >/dev/null 2>&1 || true
+		if [[ "$off_seconds" -gt 0 ]]; then
+			xset dpms 0 0 "$off_seconds" >/dev/null 2>&1 || true
+		else
+			xset -dpms >/dev/null 2>&1 || true
+		fi
+		pkill -u "$(id -u)" -x xss-lock 2>/dev/null || true
+		if [[ "$lock_seconds" -gt 0 ]] && command -v xss-lock >/dev/null; then
+			(xss-lock -- moltenarch-lock >/dev/null 2>&1 &)
+		fi
+	fi
+}
+
+# ---- menu ----------------------------------------------------------------------------
+
+show_menu() {
+	load_idle
+	local entries="" profile current choice action
+	current="$(current_profile)"
+	while read -r profile; do
+		[[ -n "$profile" ]] || continue
+		if [[ "$profile" == "$current" ]]; then
+			entries+="${ICONS[$profile]}  ${LABELS[$profile]}  ●"$'\t'"profile $profile"$'\n'
+		else
+			entries+="${ICONS[$profile]}  ${LABELS[$profile]}"$'\t'"profile $profile"$'\n'
+		fi
+	done < <(available_profiles)
+	local minutes
+	for minutes in 5 10 20 0; do
+		local label="Lock after $minutes min"
+		[[ "$minutes" -eq 0 ]] && label="Never lock when idle"
+		[[ "$minutes" -eq "$LOCK_MINUTES" ]] && label+="  ●"
+		entries+="󰌾  $label"$'\t'"idle $minutes"$'\n'
+	done
+	entries+="󰌾  Lock now"$'\t'"lock"$'\n'
+	choice="$(printf '%s' "$entries" | cut -f1 | menu "Power" || true)"
+	[[ -n "$choice" ]] || exit 0
+	action="$(printf '%s' "$entries" | awk -F'\t' -v wanted="$choice" '$1 == wanted {print $2; exit}')"
+	case "$action" in
+		profile\ *) set_profile "${action#profile }" ;;
+		idle\ *) set_idle "${action#idle }" ;;
+		lock) moltenarch-lock ;;
+	esac
+}
+
+case "${1:-menu}" in
+	menu) show_menu ;;
+	status) status ;;
+	list) list_profiles ;;
+	set) [[ $# -eq 2 ]] || die "set needs a profile"; set_profile "$2" ;;
+	idle) [[ $# -ge 2 ]] || die "idle needs the lock minutes"; set_idle "$2" "${3:-}" ;;
+	start-idle) start_idle ;;
+	-h|--help) usage ;;
+	*) usage; exit 1 ;;
+esac
